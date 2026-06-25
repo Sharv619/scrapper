@@ -1,0 +1,1814 @@
+Implementing Australia’s AI Ethics Principles in government | Department of Finance 
+
+© Department of Finance 
+This content is only accurate as at the date of printing or download. Refer to Home | Department of Finance to ensure you are viewing the latest version. 
+
+07/05/2026 
+Skip to main content 
+
+Secondary Menu 
+
+Ministers 
+
+Latest news 
+
+Newsletters 
+
+Contact us 
+
+Toggle menu 
+
+Main navigation 
+
+Government 
+
+Business 
+
+Individuals 
+
+Publications 
+
+About us 
+
+Home 
+
+Government 
+
+Public Data 
+
+Data And Digital Ministers Meeting 
+
+National Framework For The Assurance Of Artificial Intelligence In Government 
+
+Implementing Australia’s AI Ethics Principles in government 
+
+Implementing Australia’s AI Ethics Principles in government 
+
+The following practices are mapped to Australia’s 8 AI Ethics Principle s, demonstrating how governments can practically apply them to their assurance of AI. 
+
+Their application may differ according to jurisdictional specific governance and assurance protocols. Similarly, different use cases present different risks with some requiring a higher standard of assurance than others. Therefore, not all AI use cases will require the detailed application of all available practices to be considered safe and responsible. 
+
+These practices were developed by drawing extensively from the existing practices of the Australian, state and territory governments, as well as these publications: 
+
+NSW Artificial Intelligence Assurance Framework (Digital NSW 2022) 
+
+Adoption of Artificial Intelligence in the Public Sector (DTA 2023) 
+
+Safe and responsible AI in Australia consultation: Australian Government’s  interim response (DISR 2024) 
+
+Implementing Australia’s AI Ethics Principles (Gradient Institute and CSIRO 2023) 
+
+Responsible AI Pattern Catalogue (CSIRO 2023) 
+
+How might artificial intelligence affect the trustworthiness of public service  delivery? (PM&C 2023) 
+
+1. Human, societal and environmental wellbeing 
+
+Throughout their lifecycle, AI systems should benefit individuals, society and the environment. 
+
+1.1 Document intentions 
+
+Governments should define and document the purpose and objectives of a use case and the outcomes expected for people, society and the environment. 
+
+Document risks, consider whether the use of AI is preferable, whether there is a clear public benefit and what non-AI alternatives are available. Existing frameworks or policies for benefits realisation may assist. 
+
+1.2 Consult with stakeholders 
+
+Governments should identify and consult with stakeholders, including subject matter and legal experts, and impacted groups and their representatives. 
+
+Seek input from stakeholders early to allow for the early identification and mitigation of risks. 
+
+1.3 Assess impact 
+
+Governments should assess the likely impacts of an AI use case on people, communities, societal and environmental wellbeing to determine if benefits outweigh risks and manage said impacts appropriately. 
+
+Methods such as algorithmic and stakeholder impact assessments may assist. 
+
+2. Human-centred values 
+
+AI systems should respect human rights, diversity and the autonomy of individuals. 
+
+2.1 Comply with rights protections 
+
+Governments will ensure their use of AI complies with legal protections for human rights. This may include those protected under: 
+
+legislation at all levels of government 
+
+Australia’s international human rights obligations 
+
+the Australian and state constitutions 
+
+interpretation of common law. 
+
+Any use will also align with related obligations, policies and guidelines for the public sector, workplace health and safety, human rights, and diversity and inclusion. 
+
+Human rights impact assessments may assist to identify, assess and mitigate human rights risks. Where necessary seek advice from subject matter experts. 
+
+2.2 Incorporate diverse perspectives 
+
+Governments should involve people with different lived experiences, including marginalisation, throughout the lifecycles of a use case to gather informed perspectives, remove preconceptions and avoid overlooking important considerations. 
+
+This may include representation of: 
+
+people living with disability 
+
+multi-cultural communities 
+
+religious communities 
+
+people from different socio-economic backgrounds 
+
+diverse genders and sexualities 
+
+Aboriginal and Torres Strait Islander people. 
+
+2.3 Ensure digital inclusion 
+
+Governments should align to digital service and inclusion standards, and account for the needs, context and experience of individual users across an AI use case’s lifecycle. 
+
+Consider assistive technologies to support people who live with disability. 
+
+In focus: The CSIRO’s Guidelines for Diversity and Inclusion in Artificial Intelligence 
+
+The CSIRO’s Guidelines for Diversity and Inclusion in Artificial Intelligence (Zowghi D and da Rimini F 2023) address the evolving and holistic nature of AI technologies, the importance of diversity and inclusion consideration in the development and deployment of AI, and the potential consequences of neglecting it. 
+
+The guidelines emphasise the importance of a socio-technical perspective on diversity and inclusion in AI, highlighting the necessity of involving relevant stakeholders with diverse attributes, examining cultural dynamics and norms, and evaluating societal impacts. 
+
+Explore the guidelines on the CSIRO website. 
+
+3. Fairness 
+
+AI systems should be inclusive and accessible, and should not involve or result in unfair discrimination against individuals, communities or groups. 
+
+3.1 Define fairness in context 
+
+Governments should consider the expected benefits and potential impacts of using AI, as well as vulnerabilities of impacted groups, to determine ‘fairness’ in a use case’s context. 
+
+3.2 Comply with anti-discrimination obligations 
+
+Governments will ensure their use of AI complies with relevant anti-discrimination legislation, policies and guidelines for protected attributes. These may include: 
+
+age 
+
+disability 
+
+race 
+
+religion 
+
+sex 
+
+intersex status 
+
+gender identity 
+
+sexual orientation. 
+
+Well trained and supported staff should be able to identify, report and resolve biased AI outputs. Where necessary, seek advice from subject matter experts. 
+
+3.3 Ensure quality of data and design 
+
+Governments should ensure high-quality data and algorithmic design. 
+
+Audits of AI inputs and outputs for unfair biases, data quality statements and other data governance and management practices may assist to understand and mitigate bias in AI systems. 
+
+In focus: the Australian Human Rights Commission’s Using artificial intelligence to make decisions: Addressing the problem of algorithmic bias • Technical Paper 
+
+This technical paper is a collaborative partnership between the Australian Human Rights Commission, Gradient Institute, Consumer Policy Research Centre, CHOICE and CSIRO’s Data61. 
+
+It explores how the problem of algorithmic bias can arise in decision making that uses artificial intelligence and how this problem can produce unfair, and potentially unlawful, decisions as it may lead to a person being unfairly treated or even suffering unlawful discrimination based on characteristics such as race, age, sex or disability. It demonstrates how the risk of algorithmic bias can be identified and steps that can be taken to address or mitigate this problem. 
+
+This paper forms part of a AHRC’s Human Rights and Technology Project. You can read the technical paper on the AHRC website. 
+
+4. Privacy protection and security 
+
+AI systems should respect and uphold privacy rights of individuals and ensure the protection of data. 
+
+4.1 Comply with privacy obligations 
+
+Governments will ensure their use of AI complies with legislation, policy and guidelines that govern consent, collection, storage, use, disclosure and retention of personal information. 
+
+This may include informing people when their personal information is being collected for an AI system or when personal information is used for a secondary purpose such as AI system training. 
+
+‘Privacy by design’ principles and privacy impact assessments may assist to identify, assess and mitigate privacy risks. Where necessary, seek advice from subject matter experts. 
+
+4.2 Minimise and protect personal information 
+
+Governments should assess whether the collection, use and disclosure of personal information is necessary, reasonable and proportionate for each AI use case. 
+
+Consider if similar outcomes can be achieved with privacy enhancing technologies. 
+
+Synthetic data, data anonymisation and deidentification, encryption, secure aggregation and other measures may assist to reduce privacy risks. 
+
+Sensitive information should always be managed with caution. 
+
+4.3 Secure systems and data 
+
+Governments should ensure each use case complies with security and data protection legislation, policies and guidelines, including through an AI system’s supply chains. 
+
+Security considerations should be consistent with the cyber security strategies and polices of impacted jurisdictions. 
+
+Access to systems, applications and data repositories should be limited to authorised staff as required by their duties. Where necessary, seek advice from subject matter experts. 
+
+Governments should consider relevant security guidance and strategies including: 
+
+2023-2030 Australian Cyber Security Strategy (Home Affairs 2023) 
+
+Hosting Certification Framework (Home Affairs n.d.) 
+
+Engaging with Artificial Intelligence (ASD 2024) 
+
+Deploying AI Systems Securely (ASD 2024) 
+
+Countering the Insider Threat: A guide for Australian Government (Attorney- General’s Department 2023) 
+
+In focus: Office of the Victorian Information Commissioner’s Artificial Intelligence – Understanding Privacy Obligations 
+
+Published in April 2021, the Office of the Victorian Information Commissioner’s Artificial  Intelligence – Understanding Privacy Obligations (OVIC 2021) provides guidance to assist Victorian Public Service organisations consider their privacy obligations when using or considering the use of personal information in AI systems or applications. 
+
+It covers the collection, use, handling and governance of personal information within this context. 
+
+Organisations should conduct a privacy impact assessment when designing or implementing AI systems to help identify potential privacy risks associated with the collection and use of personal information in the AI system. 
+
+5. Reliability and safety 
+
+Throughout their lifecycle, AI systems should reliably operate in accordance with their intended purpose. 
+
+5.1 Use appropriate datasets 
+
+Governments should ensure that, wherever practical, AI systems are trained and validated on accurate, representative, authenticated and reliable datasets that are suitable for the specific use case. 
+
+5.2 Conduct pilot studies 
+
+Governments should evaluate AI systems in small-scale pilot environments to identify and mitigate problems and iterate and scale the solution. 
+
+Consider the trade-offs between governance and effectiveness: a highly controlled environment may not accurately reflect the full risk and opportunity landscape, while a less controlled environment may pose governance challenges. 
+
+5.3 Test and verify 
+
+Governments should test and verify the performance of AI systems. Red teaming, conformity assessments, reinforcement from human feedback, metrics and performance testing, and other methods may assist. 
+
+5.4 Monitor and evaluate 
+
+Governments should ensure their use of AI is continuously monitored and evaluated to ensure its operation is safe, reliable and aligned to ethics principles. 
+
+This should encompass an AI system’s performance, its use by people, and impacts on people, society and the environment, including feedback from those impacted by AI-influenced outcomes. 
+
+5.5 Be prepared to disengage 
+
+Governments should be prepared to quickly and safely disengage an AI system when an unresolvable problem is identified. 
+
+This could include a data breach, unauthorised access or system compromise. Consider such scenarios in business continuity, data breach and security response plans. 
+
+6. Transparency and explainability 
+
+There should be transparency and responsible disclosure so people can understand when they are being significantly impacted by AI, and can find out when an AI system is engaging with them. 
+
+6.1 Disclose the use of AI 
+
+Governments should ensure their use of AI is disclosed to users or people who may be impacted by it. Governments should maintain a register of when it uses AI, its purpose, intended uses, and limitations. 
+
+6.2 Maintain reliable data and information assets 
+
+Governments should comply with legislation, policies and standards for maintaining reliable records of decisions, testing, and the information and data assets used in an AI system. This will enable internal and external scrutiny, continuity of knowledge and accountability. 
+
+6.3 Provide clear explanations 
+
+Governments should provide clear, simple explanations for how an AI system reaches an outcome. This includes: 
+
+inputs and variables and how these have influenced the reliability of the system 
+
+the results of testing including technical and human validation 
+
+the implementation of human oversight. 
+
+When explainability is limited, governments should weigh the benefits of AI use against explainability limitations. Where a decision is made to proceed with AI use, document reasons and apply heightened levels of oversight and control. 
+
+When an AI system influences or is used as part of administrative decision making, decisions should be explainable, and humans accountable. 
+
+6.4 Support and enable frontline staff 
+
+Governments should ensure staff at frontline agencies are well-trained and supported to clearly explain AI-influenced outcomes to users and people. 
+
+Consider the importance of human-to-human relationships for a range of people, including vulnerable people or groups, people facing complex needs and those uncomfortable with government’s use of AI. 
+
+In focus: Public Record Office Victoria’s AI Technologies and Recordkeeping Policy 
+
+Released in March 2024, Victoria’s Artificial Intelligence (AI) Technologies and Recordkeeping Policy (PROV 2024) was designed to address transparency and accountability concerns in relation to AI implementation and use and to enable explainable AI use. 
+
+This includes the production of full and accurate records/data, as well as the appropriate management of those records/data in accordance with the PROV Recordkeeping Standards framework. 
+
+7. Contestability 
+
+When an AI system significantly impacts a person, community, group or environment, there should be a timely process to allow people to challenge the use or outcomes of the AI system. 
+
+7.1 Understand legal obligations 
+
+Governments will ensure their use of AI in administrative decision-making complies with law, policy and guidelines that regulate such processes. 
+
+This includes principles of legality, fairness, rationality and transparency, and access to reviews, dispute resolutions and investigations. 
+
+Where necessary, governments should seek legal advice as to their legal obligations and proposed use of AI. 
+
+7.2 Communicate rights and protections clearly 
+
+Governments should clearly communicate the rights and protections of those impacted by each AI use case and create an avenue to voice concerns and objections and seek recourse and redress. 
+
+This includes clearly communicating the channels and processes to challenge the use or outcomes of an AI system. 
+
+Feedback and response mechanisms should be clear and transparent, ensure timely human review and exist across the use case’s lifecycles. 
+
+In focus: the Commonwealth Ombudsman’s Automated Decision-making Better Practice Guide 
+
+Released in March 2020, the Automated Decision-making Better Practice Guide [PDF 571KB] (Commonwealth Ombudsman 2020) recognises the significant role automation plays in administrative decision-making. The key message of the guide is that people must be at the centre of service delivery. 
+
+It provides specific guidance on administrative law, privacy, governance and design, transparency and accountability, and monitoring and evaluation of automated decision-making systems including those that contain AI. 
+
+It also provides practical tools for agencies, including a checklist designed to assist managers and project officers during the design and implementation of new automated systems, and ongoing assurance processes for once a system is operational. 
+
+Similarly, the NSW Ombudsman has released guidance on automated decision making in the public sector. 
+
+8. Accountability 
+
+Those responsible for the different phases of the AI system lifecycle should be identifiable and accountable for the outcomes of the AI systems, and human oversight of AI systems should be enabled. 
+
+8.1 Establish clear roles and responsibilities 
+
+Governments should ensure their use of AI is overseen by clearly identified roles and lines of accountability. Governments should consider: 
+
+the role of senior leadership and area-specific responsibilities 
+
+security, data governance, privacy and other obligations 
+
+integration with existing governance and risk management frameworks. 
+
+8.2 Train staff and embed capability 
+
+Governments should establish policies, procedures, and training to ensure all staff understand their duties and responsibilities, understand system limitations and implement AI assurance practices. 
+
+8.3 Embed a positive risk culture 
+
+Governments should ensure a positive risk culture, promoting open, proactive AI risk management as an intrinsic part of everyday practice. 
+
+This fosters open discussion of uncertainties and opportunities, encourages staff to express their concerns and maintains processes to escalate to the appropriate accountable parties. 
+
+8.4 Avoid overreliance 
+
+Governments remain responsible for all outputs generated by AI systems and must ensure incorrect outputs are flagged and addressed. 
+
+Governments should therefore consider the level of reliance on their use of AI and its potential risk and accountability challenges. Overreliance can lead to the acceptance of incorrect or biased outputs, and risks to business continuity. 
+
+Home 
+
+Statement from Data and Digital Ministers 
+
+Introduction 
+
+Cornerstones of AI assurance 
+
+Resources 
+
+Did you find this content useful? 
+
+Your comments (if any) 
+Page 
+Submit 
+Leave this field blank 
+
+Contact 
+
+Data and Digital Ministers Meeting 
+
+Content Focus 
+
+Audience 
+
+Government 
+
+Topic 
+
+Public Data 
+
+Updated: 19 December 2025 
+
+The Department of Finance acknowledges the Traditional Owners and Custodians throughout Australia and their continuing connection to land, water and community. 
+
+Footer 
+
+Accessibility 
+
+Contact us 
+
+Copyright 
+
+Disclaimer 
+
+Information Publication Scheme 
+
+Privacy 
+
+© Commonwealth of Australia 2025 
+
+ABN 61970 632 495 
+
+Government 
+APS Accounting and Finance Profession Resources 
+
+About the Regulator Maturity Self-Assessment tool 
+
+Advertising 
+AusTender reporting requirements 
+
+Campaign Evaluation 
+
+Central Advertising System 
+
+Contact Details - Advertising 
+
+Frequently Asked Questions - Advertising 
+
+Government Communications Campaign Panel 
+
+Guidelines on Information and Advertising Campaigns by non-corporate Commonwealth entities 
+
+Indigenous Audience Research 
+
+Online Management System – UM Central 
+
+Role of Finance 
+
+Types of advertising 
+
+White Pages Advertising Guidance 
+
+Assurance Reviews and Risk Assessment 
+Assurance Reviews Process Overview 
+
+Becoming a Private Sector Reviewer 
+
+Becoming a Public Sector Reviewer 
+
+Gateway Reviews Process 
+
+Implementation Readiness Assessment (IRA) 
+
+Lessons Learned - Gateway Reviews 
+
+Questions & Answers For Review Team Members on the Assurance Reviews Process 
+
+Questions & Answers: For Senior Responsible Officials on the Assurance Reviews Process 
+
+Australian Government Investment Funds 
+Aboriginal and Torres Strait Islander Land and Sea Future Fund 
+
+DisabilityCare Australia Fund 
+
+Disaster Ready Fund 
+
+Future Drought Fund 
+
+Future Fund 
+
+Governance - Investment Funds 
+Future Fund Board of Guardians 
+
+Future Fund Management Agency 
+
+Housing Australia Future Fund 
+
+International Forum of Sovereign Wealth Funds 
+
+Investment Fund Principles 
+
+Medical Research Future Fund 
+
+Nation-building Funds 
+
+Australia’s Digital ID system 
+
+Climate Action in Government Operations 
+APS Net Zero Emissions by 2030 
+APS Net Zero 2030 diagram 
+
+Application Guidance 
+
+Commonwealth Climate Disclosure Pilot 
+
+Commonwealth Climate Disclosure Policy 
+
+Commonwealth Climate Disclosure Requirements 
+
+Commonwealth Climate Disclosure 
+
+Commonwealth Emission Reporting 
+Additional annual report guidance on APS emissions reporting 
+
+Emissions Reporting Framework 
+
+Net Zero in Government Operations Annual Progress Report 
+
+Green Lease Schedules 
+
+Comcover 
+ADF Class Action 
+
+Advice Circulars to Fund Member Agencies 
+
+Claims Management 
+Background information about the Cornwell superannuation case 
+
+Claim Forms - Comcover 
+
+Claims 
+
+Commonwealth Risk Management Framework 
+Risk Committees, Networks and Forums 
+Commonwealth Risk Committee 
+CRC Communique 13 March 2025 
+
+CRC Communique 14 November 2024 
+
+CRC Communique 17 November 2025 
+
+CRC Communique 18 September 2025 
+
+CRC Communique 19 June 2025 
+
+CRC Communique 26 February 2026 
+
+CRC Communique 26 September 2024 
+
+Commonwealth Risk Committee Terms of Reference 
+
+Insurance 
+Comcover - expired policies 
+
+Comcover Insurance Factsheets 
+Comcover Incident and Claim Management 
+
+Information Sheet - Cyber Risk 
+
+Information Sheet - Expatriate Cover 
+
+Information Sheet - Management of Indemnities 
+
+Information Sheet - Overseas Medical and Travel Assistance 
+
+Information Sheet - Property Cover 
+
+Comcover Statement of Cover 
+
+Frequently asked questions - insurance 
+
+Indemnity and Insurance Clauses in Commonwealth Contracts 
+
+Information Bulletins - Insurance 
+
+Overseas Medical and Travel Assistance 
+
+Risk Management Services 
+
+Commonwealth Contracting Suite - Terms of Use 
+
+Commonwealth Grants 
+Australian Government Grants Framework 
+
+Changes to the Commonwealth Grants Framework 2024 
+Briefing and reporting changes 
+
+Briefing and reporting changes 
+
+Briefing and reporting changes 
+
+Indexation - Grants 
+
+One-off ad hoc grants 
+
+Summary of changes 
+
+Third parties in grants administration 
+
+Variations to grants 
+
+Frequently asked questions 
+
+Grants Toolkit 
+Guidance on use of Whole of Government Grant Opportunity Guidelines Template Suite 
+
+Contacts 
+
+Decision tree for selecting a grant opportunity template 
+
+Federal Budget 
+Central Budget Management System (CBMS) 
+CBMS Access 
+
+CBMS Data Management – Reference Data Set 
+
+CBMS Training 
+
+Parliamentary Budget Office 
+
+The Budget Process 
+
+Financial reporting and accounting policy 
+Chief Finance Officer (CFO) stewardship forum 
+
+Commonwealth Balance Sheet User Guide 
+
+Financial Statements Better Practice Guide 
+1. Introduction 
+
+10. Foundations for a smooth external audit process 
+
+11. Including financial statements in annual reports 
+
+12. Project closure 
+
+13. Guidance and support 
+
+14. Appendices 
+
+2. Framework for preparing financial statements 
+
+3. Knowing your entity’s business 
+
+4. Planning for year-end financial statements 
+
+5. Preparing a schedule of activities and tasks 
+
+6. Actioning and monitoring the plan 
+
+7. Development processes and procedures – Financial Statements Better Practice Guide 
+
+8. Structuring the financial statements – Financial Statements Better Practice Guide 
+
+9. Quality assurance and certifications 
+
+Financial reporting for Commonwealth entities 
+
+Guide to classifying payments to other levels of government for specific purposes and Commonwealth own-purpose expenses 
+
+Overview of Commonwealth financial reporting 
+Functional reporting 
+Description of functions and sub-functions 
+
+Government Finance Statistics 
+
+Major fiscal 
+
+Technical accounting policy and guidance 
+
+Governance 
+Commonwealth Contracting Suite – Privacy Statement 
+
+Government Business Enterprises 
+ASC 
+
+Australia Post 
+
+Australian Naval Infrastructure Pty Ltd 
+
+Australian Rail Track Corporation (ARTC) 
+
+CEA Technologies Pty. Limited (CEA Technologies) 
+
+Defence Housing Australia (DHA) 
+
+Moorebank Intermodal Company Limited 
+
+NBN Co Limited (nbn) 
+
+Past sales 
+
+Snowy Hydro Limited 
+
+The role of directors in Commonwealth GBE's Guidelines 
+Director Rules and Duties 
+
+Financial Management 
+
+Governance Regulation 
+
+Overview 
+
+Planning and Reporting 
+
+WSA Co Limited 
+
+Machinery of Government Changes Guide 
+APS Entity to Non-APS Commonwealth Entity 
+
+Abbreviations 
+
+Abolition of an APS Non-corporate Commonwealth Entity 
+
+Due Diligence & Change Management 
+
+Executive Overview 
+
+First 72 Hours for Entities 
+
+First 72 Hours 
+
+Governance & Financial Management Issues 
+
+Independent Advisers 
+
+Information & Communications Technology 
+
+Information Assets 
+
+Key Contacts 
+
+Machinery of Government Change Implementation - 13 Week Milestones 
+
+Movement of Corporate Functions & Shared Services 
+
+New APS Entity 
+
+Non-APS Commonwealth Entity to an APS Entity 
+
+Pay & Conditions 
+
+People Management 
+
+What is a Machinery of Government Change? 
+
+Management Advisory Services Panel - FAQs 
+
+Managing Commonwealth Resources 
+Accounting for Leases (RMG 110) 
+*NEW Miscellaneous 
+
+Discount Rates 
+
+Identifying a lease 
+
+Lease incentives 
+
+Lease term 
+
+Make Good 
+
+Right-of-use assets 
+
+Subleases 
+
+Variable lease payments 
+
+Annual performance statements for Commonwealth entities (RMG 134) 
+
+Annual reports for Commonwealth companies (RMG 137) 
+Annual report content requirements 
+
+Approval, publication & presentation requirements 
+
+List of requirements - Commonwealth companies 
+
+What is an annual report? 
+
+Annual reports for corporate Commonwealth entities (RMG 136) 
+Annual report content requirements 
+
+Approval, publication & presentation requirements 
+
+List of requirements - corporate Commonwealth entities 
+
+https://www.finance.gov.au/government/managing-commonwealth-resources/annual-report-corporate-commonwealth-entities-rmg-136-0 
+
+Annual reports for non-corporate Commonwealth entities (RMG 135) 
+Annual report content requirements 
+
+List of requirements - non-corporate Commonwealth entities 
+
+Publication & presentation requirements 
+
+What is an annual report? 
+
+Capital budgeting by Commonwealth entities in the general government sector (RMG 124) 
+Capital Management Plan Checklist 
+
+Capital budgeting 
+
+Capital funding 
+
+Step-by-step guide for creating Forward Estimate Year 3 DCB, ACB and/or CDAB in CBMS 
+
+Commitment of Relevant Money (RMG 400) 
+Corporate Commonwealth Entities - key information (for RMG 400) 
+
+Non-Corporate Commonwealth Entities - key information (for RMG 400) 
+
+Commonwealth Entities Financial Statements Guide (RMG 125) 
+
+Commonwealth Grants (RMG 410) 
+Obligations for ministers 
+
+Obligations for officials 
+
+Publishing & reporting requirements 
+
+The grants process 
+
+Commonwealth Property Management Framework (RMG 500) 
+Budgeting and Funding 
+
+Capital Works and Public Works 
+
+Defining P50 and P80 
+
+Introduction 
+
+Leasing 
+
+Local Impact Assessment Methodology 
+
+Ownership and Disposals 
+
+Planning 
+
+Property Services Coordinated Procurement Arrangements 
+
+Reporting 
+
+Commonwealth companies' executive remuneration reporting guide for annual reports (RMG 139) 
+How to calculate & report 
+
+Policy & practices reporting 
+
+Commonwealth entities' executive remuneration reporting guide for annual reports (RMG 138) 
+
+Corporate plans for Commonwealth companies (RMG 133) 
+
+Corporate plans for Commonwealth entities (RMG 132) 
+Better practice examples 
+
+Designating transfers of assets and liabilities as 'contributions by owners' (equity) (RMG 123) 
+
+Developing performance measures (RMG 131) 
+Performance measures relate directly to one or more purposes or key activities 
+
+Disclosure of current and non-current assets and liabilities in financial statements (RMG 122) 
+
+Disposals and gifting of relevant property (RMG 213) 
+
+Duties of Accountable Authorities (RMG 200) 
+Duties in relation to you and others 
+
+Duties to govern your entity 
+
+Duty to establish and maintain systems relating to risk and control 
+
+Duty to keep your responsible Minister and the Finance Minister informed 
+
+Improving performance reporting and accountability 
+
+Other legal requirements 
+
+General duties of officials (RMG 203) 
+Appendix A - Comparison of complementary duties of the PGPA Act and the Public Service Act 
+
+Duty in relation to information 
+
+Duty in relation to position 
+
+Duty of care and diligence 
+
+Duty to act honestly, in good faith and for a proper purpose 
+
+Duty to disclose interests 
+
+Sanctions for breaching the general duties 
+
+Implementing the Charging Framework (RMG 302) 
+Australian Government Cost Recovery Policy 
+
+Glossary of terms for the Charging Framework 
+
+Non-regulatory Activities 
+
+Portfolio Charging Reviews 
+
+Regulatory Activities 
+
+Stage 1 – Policy design and authority 
+
+Stage 2 – Develop charging model 
+
+Stage 3 - Implementation 
+
+Stage 4 - Ongoing monitoring and evaluation 
+
+What is the Australian Government Charging Framework? 
+
+Lands Acquisition Framework (RMG 501) 
+
+Learning and support 
+eLearning and training modules 
+
+Managing conflicts of interest and confidentiality with the non-government sector (RMG 208) 
+Case studies 
+
+Common definition of conflict of interest 
+
+Conflicts of interest decision tree 
+
+Conflicts of interest risk-based principles 
+
+Controls and strategies to manage conflict of interest 
+
+High-risk activities 
+
+Principles for managing confidentiality 
+
+Risk-based principles 
+
+Managing money & property 
+Managing Money 
+Annual Appropriations 
+Commonwealth Programs Policy and Approval Process 
+
+Portfolio Budget Statements 
+
+Banking Money 
+
+Borrowing 
+
+Collecting revenue or money 
+
+Entering arrangements and committing relevant money 
+
+Indemnities 
+
+Investment by Commonwealth Entities 
+
+Managing Debt 
+
+Other CRF Money 
+
+Receiving money 
+
+Spending money 
+
+Managing risk & internal accountability 
+Duties 
+
+Foreign exchange risk management 
+
+Risk & Internal Controls 
+*NEW Implementing the Commonwealth Risk Management Policy (RMG 211) 
+
+Accountable Authority Instructions (AAIs) - RMG 206 
+
+Audit committees 
+Audit committee disclosure requirements FAQs 
+
+How to set-up and manage an audit committee 
+
+Information for audit committee members 
+
+Joint Committee of Public Accounts and Audit - Responding to Parliamentary Committee Reports 
+
+Prescribing officials 
+
+Reporting Non-compliance 
+
+Meeting the Senate Order for Consulting Services (RMG 406) 
+Senate Order reporting requirements 
+
+Statement and data sources 
+
+Notification of significant non-compliance with the finance law (RMG 214) 
+Additional reporting in the annual report 
+
+Case Studies 
+
+Finance law and significant non-compliance 
+
+Flow chart - 'Significant' non-compliance with the Finance law 
+
+What should be reported? 
+
+Other CRF arrangements 
+
+Other CRF money (RMG 303) 
+
+PGPA Legislation 
+
+Planning and reporting 
+Annual Reporting 
+
+Commonwealth Performance Framework 
+Evaluation in the Commonwealth (RMG 130) 
+
+Measuring 
+
+Planning 
+
+Reporting 
+
+Prescribing officials (RMG 212) 
+
+Preventing, detecting and dealing with fraud (RMG 201) 
+
+Principle 2: Risk based and data driven 
+
+Principle 3: Collaboration and engagement 
+
+Regulator Performance (RMG 128) 
+
+Reporting performance information in Portfolio Budget Statements (RMG 129) 
+Clear read between the PBS and corporate plan 
+
+Risk Potential Assessment Tool (RMG 107) 
+Completing the Risk Potential Assessment Tool 
+
+Specialist Investment Vehicles (SIVs) (RMG 127) 
+Board and corporate governance 
+
+Cooperation and collaboration 
+
+Planning and reporting 
+
+Risk governance and management 
+
+Targets, where reasonably practicable 
+
+The banking of cash by Commonwealth entities (RMG 413) 
+
+Treatment of common remuneration items 
+
+What is other CRF money? 
+
+Structure of the Australian Government Public Sector 
+Australian Government Organisations Register 
+AGOR Quarterly Report 
+
+Archived Register of movements list 
+
+Archived Spreadsheet of bodies 
+
+Australian Government Organisations Register - Guide to Fields 
+
+Australian Government Organisations Register - Types of Bodies 
+
+Commonwealth Governance Structures Policy (Governance Policy) 
+
+Creating a new government body 
+
+PGPA Act Flipchart and List 
+
+Reviewing an existing government body 
+
+Types of Australian Government Bodies 
+
+Ministerial and Parliamentary Services 
+
+Procurement 
+2019 Commonwealth Procurement Awards for Excellence – Recipients 
+
+2020 Commonwealth Procurement Awards for Excellence – Recipients 
+
+2022 Commonwealth Procurement Awards for Excellence – Recipients 
+
+2026 Commonwealth Procurement and Contract Management Awards for Excellence 
+2024 Commonwealth Procurement and Contract Management Awards for Excellence – Recipients 
+
+Business Advisory 
+
+Buying for the Australian Government 
+Accountability and Transparency 
+Ministerial involvement in the conduct of procurement 
+
+Additional Reporting on Confidentiality 
+
+Assessing Financial Viability 
+
+Confidentiality Throughout the Procurement Cycle 
+
+Contract Considerations for Commonwealth Entities on Procuring Private Sector Data 
+
+Contract Issues 
+
+Contracts End Dates 
+
+Cooperative Agency Procurement 
+
+Ethics and Probity in Procurement 
+
+Exemptions from Division Two 
+
+Guidance on law enforcement and intelligence information for Australian Government procuring entities 
+
+Handling Complaints 
+
+Incorporating Sustainability 
+
+Panel Arrangements 
+
+Policy Framework 
+
+Policy Framework 
+
+Procurement Connected Policies 
+
+Procurement Practice 
+SME Exemption 
+
+Procurement Process Considerations 
+
+Providing Feedback 
+
+Reporting Requirements 
+
+Third Party Procurement 
+
+Transparency in Commonwealth Government Procurement 
+
+Commonwealth Contracting Suite (CCS) 
+Change Record September 2022 
+
+Commonwealth Contracting Suite - Frequently Asked Questions (FAQs) 
+
+Commonwealth Procurement Awards for Excellence – Nominations Now Open! 
+
+Commonwealth Procurement Rules 
+Accountability and Transparency 
+
+Additional Rules 
+
+Appendix A: Exemptions 
+
+Appendix B: Definitions 
+
+Efficient, Effective, Economical and Ethical Procurement 
+
+Encouraging Competition 
+
+Foreword 
+
+How to Use the Commonwealth Procurement Rules 
+
+Procurement Framework 
+
+Procurement Method 
+
+Procurement Risk 
+
+Value for Money 
+
+Commonwealth Procurement and Contract Management Training Suite 
+
+Consideration of Economic Benefits in Procurement 
+Updated Guidance on Economic Benefits and Further Advice 
+
+Contract Management Guide 
+
+Defining an Australian Business for Commonwealth Procurement 
+Definition of an Australian Business and Further Guidance 
+
+Public Consultation 
+
+Enterprise Resource Planning Software as a Service 
+
+Ethical Conduct of Suppliers 
+Commonwealth Supplier Code of Conduct 
+Commonwealth Supplier Code of Conduct 
+
+Guidance for Commonwealth entities 
+
+Supplier Information 
+Conclusion of Review into PricewaterhouseCoopers Australia 
+
+Governance and Executive Search 
+
+Guidance for the Notifications of Significant Events clause and Supplier Code of Conduct 
+
+Procurement Capability Week 
+
+Procurement Policy Notes 
+COVID-19 – Procurement Policy Note 
+
+Policy Note 
+
+Procurement Policy Note - Preclusion of Engineered Stone in Commonwealth Contracts 
+
+Procurement Policy Note – Conclusion of Review into PricewaterhouseCoopers Australia 
+
+Procurement Policy Note – Update on Procurement of Goods and Services from PricewaterhouseCoopers Australia 
+
+Update on Procurement of Goods and Services from PricewaterhouseCoopers 
+
+Procurement Policy Note - Ethical conduct of tenderers and suppliers 
+
+Procurement and Contract Management Profession 
+Commonwealth Procurement and Contract Management Capability Self-Assessment Survey Whole of Government Results 
+
+Procurement complaints 
+
+Public consultation Economic Benefits Guidance 
+
+Statistics on Australian Government Procurement Contracts 
+
+The Commonwealth Procurement Lifecycle 
+
+The Stationery and Office Supplies (SOS II) Panel 
+SOS Copy Paper Report 
+
+Stationery and Office Supplies 
+Vehicle Rental Services 
+
+Vehicle Leasing & Fleet Management 
+Automotive Leasing and Fleet Management Services Arrangement Insights 
+
+Commonwealth Fleet Vehicle Selection Policy 
+
+Insurance Risk Management 
+
+Low Emission Vehicle Target 
+
+Roles and Responsibilities - AGF, Entity Fleet Managers and sgfleet 
+
+Whole of Australian Government Procurement 
+Management Advisory Services Panel 
+About the panel 
+
+MAS Panel user guide 
+
+Order Services 
+
+Panel Refresh - MAS Panel 
+
+Reporting - MAS Panel 
+
+Scope of Services 
+
+Use the panel 
+
+What's new - MAS Panel 
+
+People Panel 
+
+Property and Construction 
+Australian Government Property Register 
+
+Centres for National Resilience 
+
+Commonwealth Land Holdings 
+
+Commonwealth Property Disposal Policy 
+
+Creating accessible and inclusive spaces 
+Defining accessible and inclusive spaces 
+
+How to create a Building Accessibility Guide 
+
+Property accessibility assessment tool 
+About the property accessibility assessment tool 
+
+PAAT: team planning 
+
+Glossary 
+
+Heritage management 
+
+Key contacts for Property and Construction 
+
+Lands Acquisition Act 1989 (LAA) 
+
+Leased office accommodation 
+Australian Government Office Occupancy Report 
+
+National Security Office Precinct 
+Project Updates 
+
+Planning Guidance 
+
+Property Compliance Reporting 
+Annual Compliance Report - 2023 
+
+Golden Sun Moth Archival Record 
+
+Property Services Coordinated Procurement 
+
+Public Works Committee 
+
+Public Data 
+Data and Digital Ministers Meeting 
+Data Profession Community of Practice 
+
+Data and Digital Ministers Meeting - Trust Principles 
+
+Digital ID and Verifiable Credentials Strategy 
+
+Intergovernmental Agreement on Data Sharing 
+
+Multilateral Data Sharing Agreement 
+
+National framework for the assurance of artificial intelligence in government 
+Cornerstones of assurance 
+
+Implementing Australia’s AI Ethics Principles in government 
+
+Introduction 
+
+Resources 
+
+Statement from Data and Digital Ministers 
+
+State of the Data and Digital Nation 
+
+Terms of Reference 
+
+Data sharing factsheets 
+
+Public Data Policy 
+Australian Government Data Forum 
+Dark Side of Data 
+
+Data Sharing with Impact 
+
+Early Data Careers Workshop 
+
+Indigenous Data Sovereignty 
+
+Power of data 
+
+Chief Data Officer Information Pack 
+
+Commonwealth Data Ecosystem 
+Access 
+
+Analyse, Use and Share 
+
+Capability & Culture 
+
+Data by Design 
+
+Describe 
+
+Integrate 
+
+Preserve and destroy 
+
+Security 
+
+Data Champions Network 
+
+Data Ethics Framework 
+
+Data Governance Framework 
+Data governance resources 
+
+Data Integration Partnership for Australia 
+
+Data Maturity Assessment Tool 
+
+Data Sharing and Release Reforms 
+
+Graduate Data Network 
+Key dates and progress 
+Delving into Data at the 2022 Graduate Forum 
+
+SES Accountabilities for Data 
+
+Statutory Review of the Data Availability and Transparency Act 2022 
+
+Whole of government data governance groups 
+
+Regulatory Foundations Checklist 
+
+Service Delivery Office 
+SDO About Us 
+
+SDO Our Services 
+
+Service Delivery Office 
+
+Setting up a Commonwealth entity 
+Accommodation 
+
+Appointments and staffing 
+
+Check if you're ready 
+
+Communications & Media 
+
+Funding & financial 
+
+Governance & compliance 
+
+IT & security 
+
+Information Management 
+
+Information Management 
+
+Initial priorities 
+
+Key contacts for establishing a new entity 
+
+Risk and Insurance 
+
+Risk and Insurance 
+
+Tax & superannuation 
+
+Using this guide 
+
+Work health & safety 
+
+Specialist Investment Vehicles 
+Australian Infrastructure Financing Facility for the Pacific 
+
+Clean Energy Finance Corporation 
+
+Export Finance Australia 
+
+Housing Australia 
+
+National Reconstruction Fund Corporation 
+
+Northern Australia Infrastructure Facility 
+
+Regional Investment Corporation 
+
+Superannuation 
+Arrangements for Australian Government employees and statutory office holders 
+Arrangements Under the Superannuation (Productivity Benefit) Act 1988 
+
+Choice of Superannuation Funds for New Australian Government Employees 
+
+Commonwealth Superannuation Scheme (CSS) 
+
+Governance - Superannuation 
+Relevant legislation and responsible ministers 
+
+Public Sector Superannuation Accumulation Plan (PSSAP) 
+
+Public Sector Superannuation Scheme (PSS) 
+
+Arrangements for Federal Judges, Governors-General and Division 2 Judges of the Federal Circuit and Family Court of Australia 
+Division 2 Judges of the Federal Circuit and Family Court of Australia 
+
+Governor General 
+
+Judge 
+
+Parliamentary Contributory Superannuation Scheme 
+
+Parliamentary Superannuation 
+Overview of the Parliamentary Superannuation Act 2004 
+
+Parliamentary Contributory Superannuation Act 1948 - Parliamentary Contributory Superannuation Scheme (PCSS) 
+
+Parliamentary Salaries 
+Parliamentary Contributory Superannuation Act 1948 - Parliamentary Contributory Superannuation Scheme (PCSS) 
+
+Superannuation costs and reports 
+Charges for Actuarial Accounts 
+
+Employer Responsibilities & Costs 
+
+Judges of the Federal Circuit Court of Australia Long Term Cost Reports 
+
+Judges' Pensions Scheme - Long Term Cost Reports 
+
+PCSS Long Term Cost Reports 
+
+PSS and CSS Long Term Cost Reports 
+
+Superannuation Costs for Agencies 
+
+The new APS ERP approach 
+
+Travel Arrangements 
+About the travel arrangements 
+
+Accommodation 
+
+Airlines and TMS 
+
+Australian Government Travel Arrangements 
+
+Australian Government Travel Guide 
+
+Book Travel Management Services 
+
+Drive - vehicle rental services 
+
+FAQs - Vehicle Rental Services 
+
+Fly - Air travel 
+
+General 
+
+Pay - Card services 
+
+Payment Services 
+
+Stay - Accommodation 
+
+Travel Related Information 
+
+Travel Services Statistics 
+
+Whole of Government ICT and Digital Services 
+Best Practice Handbook on Standards and Conformance Policy 
+
+Gatekeeper Public Key Infrastructure Framework 
+
+GovLINK 
+
+GovPlace 
+
+Intra-government Communications Network (ICON) 
+
+Ministerial Communications Network (MCN) 
+
+Ministerial Communications Network Service Catalogue 
+
+National Telepresence System (NTS) 
+
+Parliamentary Document Management System (PDMS) 
+
+Whole of Government Regulatory Reform 
+Regulator Leadership Cohort 
+RLC Terms of Reference 
+
+Regulator Leadership Cohort Communique - December 2024 
+
+Regulator Leadership Cohort Communique - July 2025 
+
+Regulator Leadership Cohort Communique - March 2025 
+
+Regulator Leadership Cohort Communique - May 2024 
+
+Regulator Leadership Cohort Communique - May 2025 
+
+Regulator Leadership Cohort Communique - November 2025 
+
+Regulator Leadership Cohort Communique - September 2025 
+
+Regulator Maturity Model and Self-Assessment tool 
+
+Reissuing Ministerial Statements of Expectations to focus on productivity 
+
+Review of the Regulatory Framework for the Safety of Household Electrical Products 
+
+Business 
+Buy Australian Plan 
+
+Find a grant (GrantConnect) 
+
+Procurement 
+Complaints Handling Charter Complaints 
+
+Procurement complaints 
+
+Whole of Australian Government Procurement - Selling 
+
+Individuals 
+Act of grace payments, waiver of debts to the Commonwealth, Compensation for Detriment caused by Defective Administration (CDDA) 
+Act of grace payments 
+
+Application process 
+
+Information for Commonwealth entities about acts of grace and waivers of debt 
+
+Scheme for Compensation for Detriment caused by Defective Administration (RMG 409) 
+
+Waiver of debt 
+
+Find a grant (GrantConnect) 
+
+Publications 
+All Publication Categories 
+
+Charter of Budget Honesty - Policy Costing Guidelines 
+
+Commonwealth Budget 
+
+Corporate Plan 2020-21 
+
+Corporate Plan 2021-22 
+
+Corporate Plan 2022-23 
+
+Corporate Plan 2023-24 
+
+Pre-election Economic and Fiscal Outlook 
+
+Pre-election Economic and Fiscal Outlook 
+
+Resource Management Guides 
+Accounting for concessional loans (RMG 115) 
+
+Accounting for decommissioning, restoration and similar provisions to make good (RMG 114) 
+Appendix A – Illustrative Examples 
+
+Appendix B – Flowchart of accounting for changes in make good provision estimates 
+
+Appendix C – Glossary & Acronyms 
+
+Accounting for internally developed software and cloud computing arrangements (RMG 109) 
+Cloud Computing Arrangements 
+
+Costs to expense and capitalise 
+
+Internally developed software 
+
+Project cost allocations 
+
+Website Costs 
+
+Accounting for machinery of government changes (RMG 118) 
+Annual appropriation transfers & discontinued operations 
+
+Calculating annual appropriation transfer amounts 
+
+Implementation & PGPA Act section 75 determinations 
+
+Introduction & accounting requirements 
+
+Accounting for non-current assets held for sale (RMG 111) 
+
+Accounting for subsequent expenditure on property, plant and equipment (RMG 113) 
+
+Audit committees (RMG 202) 
+
+Commonwealth Grants and Procurement Connected Policies (RMG 415) 
+
+Domestic Travel Policy (RMG 404) 
+
+Government Business Enterprises (GBEs) (RMG 126) 
+
+Grants, Procurements and other financial arrangements (RMG 411) 
+
+Guidance on the Assurance Reviews Process (RMG 106) 
+
+Guide to Appropriations (RMG 100) 
+Key contacts for Guide to Appropriations (RMG 100) 
+
+Handling complaints under the Government Procurement (Judicial Review) Act 2018 (RMG 422) 
+
+Identification of general insurance contracts for accounting purposes (RMG 112) 
+Appendix A - Definitions 
+
+Indemnities, guarantees and warranties by the Commonwealth (RMG 414) 
+Considerations before granting an indemnity 
+
+Indemnity grant request form 
+
+Managing & reporting indemnities 
+
+What if the indemnity arrangement is beyond the scope of the Finance Minister's Delegation? 
+
+What is a Commonwealth indemnity & who can grant indemnities? 
+
+Investment by Commonwealth entities (RMG 301) 
+
+Mandatory use of the Commonwealth Contracting Suite for procurement under $200,000 (RMG 420) 
+
+Meeting the Senate Order for Entity Contracts (RMG 403) 
+
+Official International Travel – Use of the best fare of the day (RMG 405) 
+
+Payment pending probate - (RMG 402) 
+
+Procurement Publishing and Reporting Obligations (RMG 423) 
+Approaching the market 
+
+Characteristics of consultancy contracts and common examples 
+
+Contracting & reporting 
+
+Exemptions from reporting 
+
+Other reporting obligations 
+
+Planning a procurement 
+
+Quality assurance 
+
+Reporting requirements following machinery of government changes (RMG 119) 
+Determining reporting requirements 
+
+Entity has ceased to exist 
+
+Entity not ceased – impracticable to report 
+
+Legislative framework for reporting 
+
+Miscellaneous reporting 
+
+Presentation requirements 
+
+Reporting for transferred functions 
+
+Requests for discretionary financial assistance under the Public Governance, Performance and Accountability Act 2013 (RMG 401) 
+
+Restrictions on advertising for open Approaches to Market (ATMs) (RMG 407) 
+
+Retainable receipts (RMG 307) 
+
+Scheme for Compensation for Detriment caused by Defective Administration (RMG 409) 
+
+Supplier Pay On-Time or Pay Interest Policy (RMG 417) 
+
+Annual Report 2016-17 
+
+Annual Report 2017-18 
+
+Annual Report 2018-19 
+
+Corporate Plan 2017-18 
+
+Corporate Plan 2018-19 
+
+Corporate Plan 2019-20 
+
+About us 
+Accessibility 
+
+Artificial Intelligence (AI) Transparency Statement 
+
+Careers 
+Australian Government Graduate Program (AFM stream) 
+
+Benefits of working at Finance 
+Building facilities 
+
+Networks and consultation 
+
+Professional development opportunities 
+
+Digital Emerging Talent Programs 
+
+Diversity and Inclusion 
+Diversity Strategies 
+
+RecruitAbility 
+
+Roots of Reconciliation: Cultivating Everyday Change 
+
+Driving opportunities at COMCAR 
+About COMCAR 
+
+How to apply and eligibility 
+
+Employment agreement and conditions 
+Security requirements 
+
+Entry Level Programs 
+
+Gender Equality Action Plan 2017-19 
+
+Graduate Program 
+
+Indigenous Development Programs 
+
+Stepping Into Program 
+
+Stream recruitment 
+
+What is the Finance People Capability Framework? 
+
+Payments to the Department of Finance 
+
+Public Interest Certificate Log 
+
+Contact us 
+Finance location 
+
+Scam emails, letters and phone calls 
+
+Copyright 
+
+Disclaimer 
+
+Freedom of Information 
+Disclosure log 
+
+Information Publication Scheme (IPS) 
+Information Publication Scheme – Information Publication Plan 
+
+Ministers 
+
+Policy and Legislation 
+
+Privacy Policy 
+
+Search Finance.gov.au × 
+
+Search 
+Close 
+
+× 
+
+Close 
+
+× 
+
+Close

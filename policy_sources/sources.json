@@ -1,0 +1,183 @@
+[
+  {
+    "slug": "tpdi-earning-trust-2026",
+    "title": "Earning Trust: Unlocking AI Adoption for Australians",
+    "publisher": "Tech Policy Design Institute",
+    "jurisdiction": "Australia",
+    "kind": "policy_research",
+    "date": "2026-05",
+    "type": "pdf",
+    "filename": "TPDi-2026-Earning-trust-spotlight-report_Web-PDF.pdf",
+    "url": "https://techpolicy.au/wp-content/uploads/2026/05/TPDi-2026-Earning-trust-spotlight-report_Web-PDF.pdf"
+  },
+  {
+    "slug": "disr-national-ai-plan",
+    "title": "National AI Plan",
+    "publisher": "Department of Industry, Science and Resources",
+    "jurisdiction": "Australia",
+    "kind": "government_plan",
+    "date": "2025-12-02",
+    "type": "html",
+    "url": "https://www.industry.gov.au/publications/national-ai-plan"
+  },
+  {
+    "slug": "disr-ai-ethics-principles",
+    "title": "Australia's AI Ethics Principles",
+    "publisher": "Department of Industry, Science and Resources",
+    "jurisdiction": "Australia",
+    "kind": "principles",
+    "date": "2025-10-21",
+    "type": "html",
+    "url": "https://www.industry.gov.au/publications/australias-artificial-intelligence-ethics-framework/australias-ai-ethics-principles"
+  },
+  {
+    "slug": "disr-voluntary-ai-safety-standard",
+    "title": "Voluntary AI Safety Standard",
+    "publisher": "Department of Industry, Science and Resources",
+    "jurisdiction": "Australia",
+    "kind": "standard",
+    "date": "2025-10-21",
+    "type": "html",
+    "url": "https://www.industry.gov.au/publications/voluntary-ai-safety-standard"
+  },
+  {
+    "slug": "disr-voluntary-ai-guardrails",
+    "title": "The 10 Guardrails",
+    "publisher": "Department of Industry, Science and Resources",
+    "jurisdiction": "Australia",
+    "kind": "guardrails",
+    "date": "2025-10-21",
+    "type": "html",
+    "url": "https://www.industry.gov.au/publications/voluntary-ai-safety-standard/10-guardrails"
+  },
+  {
+    "slug": "disr-ai-legal-landscape",
+    "title": "The Legal Landscape for AI in Australia",
+    "publisher": "Department of Industry, Science and Resources",
+    "jurisdiction": "Australia",
+    "kind": "legal_landscape",
+    "date": "2025-10-21",
+    "type": "html",
+    "url": "https://www.industry.gov.au/publications/voluntary-ai-safety-standard/legal-landscape-ai-australia"
+  },
+  {
+    "slug": "finance-ai-assurance-framework-introduction",
+    "title": "National Framework for Assurance of AI in Government: Introduction",
+    "publisher": "Department of Finance",
+    "jurisdiction": "Australia",
+    "kind": "government_assurance",
+    "date": "2026-05-01",
+    "type": "html",
+    "url": "https://www.finance.gov.au/government/public-data/data-and-digital-ministers-meeting/national-framework-assurance-artificial-intelligence-government/introduction"
+  },
+  {
+    "slug": "finance-ai-assurance-cornerstones",
+    "title": "National Framework for Assurance of AI in Government: Cornerstones",
+    "publisher": "Department of Finance",
+    "jurisdiction": "Australia",
+    "kind": "government_assurance",
+    "date": "2026-05-01",
+    "type": "html",
+    "url": "https://www.finance.gov.au/government/public-data/data-and-digital-ministers-meeting/national-framework-assurance-artificial-intelligence-government/cornerstones-assurance"
+  },
+  {
+    "slug": "finance-ai-ethics-in-government",
+    "title": "Implementing Australia's AI Ethics Principles in Government",
+    "publisher": "Department of Finance",
+    "jurisdiction": "Australia",
+    "kind": "government_assurance",
+    "date": "2026-04-16",
+    "type": "html",
+    "url": "https://www.finance.gov.au/government/public-data/data-and-digital-ministers-meeting/national-framework-assurance-artificial-intelligence-government/implementing-australias-ai-ethics-principles-government"
+  },
+  {
+    "slug": "dta-responsible-ai-government-policy-update",
+    "title": "AI Policy Update: Strengthening Responsible Use Across Government",
+    "publisher": "Digital Transformation Agency",
+    "jurisdiction": "Australia",
+    "kind": "government_policy",
+    "date": "2026-01-12",
+    "type": "html",
+    "url": "https://www.dta.gov.au/articles/ai-policy-update-strengthening-responsible-use-across-government"
+  },
+  {
+    "slug": "dta-responsible-choices-ai-government",
+    "title": "Responsible Choices: A New Policy for Using AI in the Australian Government",
+    "publisher": "Digital Transformation Agency",
+    "jurisdiction": "Australia",
+    "kind": "government_policy",
+    "date": "2024-08-16",
+    "type": "html",
+    "url": "https://www.dta.gov.au/articles/responsible-choices-new-policy-using-ai-australian-government"
+  },
+  {
+    "slug": "oaic-commercial-ai-products",
+    "title": "Guidance on Privacy and the Use of Commercially Available AI Products",
+    "publisher": "Office of the Australian Information Commissioner",
+    "jurisdiction": "Australia",
+    "kind": "privacy_guidance",
+    "date": "2025-01-17",
+    "type": "html",
+    "url": "https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/guidance-on-privacy-and-the-use-of-commercially-available-ai-products"
+  },
+  {
+    "slug": "oaic-generative-ai-training",
+    "title": "Guidance on Privacy and Developing and Training Generative AI Models",
+    "publisher": "Office of the Australian Information Commissioner",
+    "jurisdiction": "Australia",
+    "kind": "privacy_guidance",
+    "date": "2024-10-23",
+    "type": "html",
+    "url": "https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/guidance-on-privacy-and-developing-and-training-generative-ai-models"
+  },
+  {
+    "slug": "oaic-australian-privacy-principles",
+    "title": "Australian Privacy Principles",
+    "publisher": "Office of the Australian Information Commissioner",
+    "jurisdiction": "Australia",
+    "kind": "law_guidance",
+    "date": "2025-11-14",
+    "type": "html",
+    "url": "https://www.oaic.gov.au/privacy/australian-privacy-principles"
+  },
+  {
+    "slug": "esafety-basic-online-safety-expectations",
+    "title": "Basic Online Safety Expectations",
+    "publisher": "eSafety Commissioner",
+    "jurisdiction": "Australia",
+    "kind": "online_safety",
+    "date": "2026-02",
+    "type": "html",
+    "url": "https://www.esafety.gov.au/about-us/basic-online-safety-expectations"
+  },
+  {
+    "slug": "esafety-deepfakes",
+    "title": "Deepfake Trends and Challenges",
+    "publisher": "eSafety Commissioner",
+    "jurisdiction": "Australia",
+    "kind": "online_safety",
+    "date": "2026-02-17",
+    "type": "html",
+    "url": "https://www.esafety.gov.au/industry/tech-trends-and-challenges/deepfakes"
+  },
+  {
+    "slug": "ahrc-automated-decision-making-government",
+    "title": "Use of Automated Decision Making by Government",
+    "publisher": "Australian Human Rights Commission",
+    "jurisdiction": "Australia",
+    "kind": "human_rights",
+    "date": "2025-09",
+    "type": "html",
+    "url": "https://humanrights.gov.au/our-work/legal/submission/use-automated-decision-making-government"
+  },
+  {
+    "slug": "ahrc-guardrails-high-risk-ai",
+    "title": "Guardrails for High-risk AI",
+    "publisher": "Australian Human Rights Commission",
+    "jurisdiction": "Australia",
+    "kind": "human_rights",
+    "date": "2024-10-30",
+    "type": "html",
+    "url": "https://humanrights.gov.au/our-work/legal/submission/guardrails-high-risk-ai"
+  }
+]

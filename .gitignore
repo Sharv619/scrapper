@@ -1,0 +1,13 @@
+.pytest_cache/
+__pycache__/
+*.pyc
+
+audit_manifests/*.json
+ghosted_outputs/*
+local_vault/*
+
+!audit_manifests/.gitkeep
+!ghosted_outputs/.gitkeep
+!local_vault/.gitkeep
+.env
+policy_index/
