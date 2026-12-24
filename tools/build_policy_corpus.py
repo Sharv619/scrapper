@@ -111,6 +111,9 @@ def load_source(source: dict, timeout: int) -> str:
     if source_type == "html":
         html_path = POLICY_SOURCES_DIR / f"{source['slug']}.html"
         text_path = POLICY_SOURCES_DIR / f"{source['slug']}.txt"
+
+        # Note: HTML sources are currently fetched every time to check for updates
+        # as there's no local 'original' with a mtime like PDF.
         html_text = fetch(source["url"], timeout)
         html_path.write_text(html_text, encoding="utf-8", errors="ignore")
         extractor = TextExtractor()
