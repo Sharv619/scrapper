@@ -23,7 +23,9 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
 async function api(path, options = {}) {
-  const response = await fetch(path, options);
+  const headers = new Headers(options.headers || {});
+  if (state.apiToken) headers.set('Authorization', `Bearer ${state.apiToken}`);
+  const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const text = await response.text();
     throw new Error(text || response.statusText);
@@ -81,7 +83,7 @@ function renderDocumentAnalysis(analysis = {}) {
     <div class="analysis-block">
       <span class="metric-label">Extracted Entities</span>
       ${entities.length ? entities.map((entity) => `
-        <p><strong>${escapeHtml(entity.field_name)}</strong>: ${escapeHtml(entity.value)} ${entity.pii ? "<em>ghosted</em>" : ""}</p>
+        <p><strong>${escapeHtml(entity.field_name)}</strong>: ${escapeHtml(entity.value ?? "Value retained locally")} ${entity.pii ? "<em>ghosted</em>" : ""}</p>
       `).join("") : "<p>No structured entities found.</p>"}
     </div>
     <div class="analysis-block">
@@ -100,7 +102,7 @@ function renderStatus(status) {
   const metrics = status.system_metrics || {};
   $("#audit-count").textContent = status.audit_count;
   $("#risk-score").textContent = status.latest_risk_score;
-  $("#autonomy-score").textContent = `${metrics.autonomy_score ?? 100}%`;
+  $("#autonomy-score").textContent = metrics.cloud_decisions ?? 0;
   $("#vault-files").textContent = metrics.vault_files ?? 0;
   $("#global-badges").innerHTML = (status.badges || [])
     .map((badge) => pillHtml(badge.label, badge.tone))
@@ -126,7 +128,7 @@ function renderAudit(audit) {
 
   $("#audit-timestamp").textContent = audit.timestamp || "--";
   $("#audit-embedding").textContent = audit.embedding_model || "--";
-  $("#audit-residency").textContent = audit.data_residency || "LOCAL_ONLY";
+  $("#audit-residency").textContent = audit.data_residency || "UNKNOWN";
   $("#audit-provider").textContent = audit.provider || "--";
   renderSources($("#audit-sources"), audit.rag_sources || []);
 
@@ -308,6 +310,13 @@ function drawSignal() {
 
 async function boot() {
   bindUi();
+  document.querySelector('#connect-api').addEventListener('click', async () => {
+    state.apiToken = document.querySelector('#api-token').value;
+    document.querySelector('#api-token').value = '';
+    try { await refreshStatus(); await refreshAudit(); }
+    catch { document.querySelector('#connection-status').textContent = 'Connection failed. Check token and server configuration.'; return; }
+    document.querySelector('#connection-status').textContent = 'Connected';
+  });
   drawSignal();
   await refreshStatus();
   await refreshAudit("latest");

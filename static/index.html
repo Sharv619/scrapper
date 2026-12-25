@@ -7,6 +7,12 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
+  <form onsubmit="return false" style="padding: 1rem">
+    <label for="api-token">API token</label>
+    <input id="api-token" type="password" autocomplete="off">
+    <button id="connect-api" type="button">Connect</button>
+    <span id="connection-status" role="status">Enter the operator token to connect.</span>
+  </form>
     <div class="app-shell">
       <header class="topbar">
         <div>
@@ -37,8 +43,8 @@
                 <strong id="risk-score">8</strong>
               </div>
               <div>
-                <span class="metric-label">Autonomy</span>
-                <strong id="autonomy-score">100%</strong>
+                <span class="metric-label">External requests</span>
+                <strong id="autonomy-score">0</strong>
               </div>
               <div>
                 <span class="metric-label">Vault Files</span>
@@ -55,11 +61,11 @@
           <div class="tool-panel">
             <div class="panel-head">
               <h2>Consciousness Chat</h2>
-              <span class="state-pill state-verified" id="archive-mode">Security Verified</span>
+              <span class="state-pill state-verified" id="archive-mode">Heuristic Check</span>
             </div>
             <div class="chat-log" id="chat-log">
               <article class="message system">
-                <p>LOCAL_ONLY context ready.</p>
+                <p>Local processing ready.</p>
               </article>
             </div>
             <form class="chat-form" id="chat-form">
@@ -140,7 +146,7 @@
             </section>
             <section class="mini-panel">
               <span class="metric-label">Data Residency</span>
-              <strong id="audit-residency">LOCAL_ONLY</strong>
+              <strong id="audit-residency">NO_ACTIVITY</strong>
             </section>
             <section class="mini-panel">
               <span class="metric-label">Provider</span>

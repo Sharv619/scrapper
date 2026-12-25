@@ -24,7 +24,7 @@ class FakeUpload:
     filename = "resume.txt"
     content_type = "text/plain"
 
-    async def read(self):
+    async def read(self, size=-1):
         return b"Email me at demo@example.com"
 
 
@@ -32,7 +32,7 @@ class FakeImageUpload:
     filename = "client-id.png"
     content_type = "image/png"
 
-    async def read(self):
+    async def read(self, size=-1):
         buffer = BytesIO()
         image = Image.new("RGB", (420, 260), "white")
         draw = ImageDraw.Draw(image)
@@ -46,7 +46,7 @@ class FakeImageUpload:
 def test_status_returns_workflows():
     payload = run_async(status())
     assert len(payload["workflows"]) == 4
-    assert payload["security_states"]["LOCAL_ONLY"] is True
+    assert payload["security_states"] == {}
     assert payload["system_metrics"]["cloud_decisions"] == 0
 
 
@@ -86,7 +86,7 @@ def test_chat_ghosts_pii_before_policy_rag():
     assert payload["blocked"] is False
     assert payload["risk_level"] in {"medium", "high"}
     assert "<ABN_" in payload["ghosted_prompt_preview"]
-    assert payload["routing_decision"]["destination"] == "sanitized_proxy"
+    assert payload["routing_decision"]["destination"] == "local-heuristics"
 
 
 def test_ghost_vision_upload_stays_local():
@@ -94,7 +94,7 @@ def test_ghost_vision_upload_stays_local():
     assert payload["request_id"].startswith("ghost_")
     assert "Original stayed in /local_vault/" in payload["vault_confirmation"]
     assert "<EMAIL_" in payload["ghosted_output_preview"]
-    assert payload["routing_decision"]["destination"] == "sanitized_proxy"
+    assert payload["routing_decision"]["destination"] == "local_processing"
 
 
 def test_ghost_vision_image_returns_redacted_visual():
@@ -103,7 +103,8 @@ def test_ghost_vision_image_returns_redacted_visual():
     assert payload["redacted_image_path"].endswith(".redacted.png")
     assert payload["redaction_mode"] == "local_text_region_mask"
     assert payload["audit"]["metadata"]["redaction_boxes"] > 0
-    assert Path(payload["redacted_image_path"].lstrip("/")).exists()
+    from api import server
+    assert (server.GHOSTED_OUTPUTS_DIR / Path(payload["redacted_image_path"]).name).exists()
 
 
 def test_policy_text_does_not_become_id_document():

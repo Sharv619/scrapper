@@ -374,7 +374,7 @@ class _GhostScreenState extends State<GhostScreen> {
           ),
           if (redactedImageUrl.isNotEmpty) ...[
             const SectionTitle('Redacted Image'),
-            RedactedImagePreview(imageUrl: widget.api.assetUrl(redactedImageUrl)),
+            RedactedImagePreview(imageUrl: widget.api.assetUrl(redactedImageUrl), headers: widget.api.authHeaders),
           ],
           const SectionTitle('Ghosted Preview'),
           CodeBox('${result['ghosted_output_preview'] ?? ''}'),
@@ -431,6 +431,7 @@ class ServerScreen extends StatefulWidget {
 
 class _ServerScreenState extends State<ServerScreen> {
   late final TextEditingController _controller;
+  final _tokenController = TextEditingController();
   String? _message;
   bool _testing = false;
 
@@ -440,6 +441,13 @@ class _ServerScreenState extends State<ServerScreen> {
     _controller = TextEditingController(text: widget.api.baseUrl);
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    _tokenController.dispose();
+    super.dispose();
+  }
+
   Future<void> _saveAndTest() async {
     setState(() {
       _testing = true;
@@ -447,6 +455,8 @@ class _ServerScreenState extends State<ServerScreen> {
     });
     try {
       await widget.api.setBaseUrl(_controller.text.trim());
+      widget.api.token = _tokenController.text;
+      _tokenController.clear();
       final status = await widget.api.getPolicyStatus(checkLlm: true);
       setState(() {
         _message = 'Connected. Policy docs: ${status['indexed_documents']}, chunks: ${status['indexed_chunks']}, OpenRouter: ${status['openrouter_ready']}';
@@ -480,6 +490,14 @@ class _ServerScreenState extends State<ServerScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: _tokenController,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'API token (kept in memory)'),
+              ),
+              const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _testing ? null : _saveAndTest,
                 icon: _testing ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.wifi_tethering_rounded),
@@ -499,6 +517,8 @@ class _ServerScreenState extends State<ServerScreen> {
 
 class LaunchpadApi {
   String baseUrl = 'http://127.0.0.1:8080';
+  String token = '';
+  Map<String, String> get authHeaders => {'Authorization': 'Bearer $token'};
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -537,6 +557,7 @@ class LaunchpadApi {
 
   Future<Map<String, dynamic>> ghostFile(String fileName, List<int> bytes) async {
     final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/vision/ghost'));
+    request.headers.addAll(authHeaders);
     request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
     final streamed = await request.send().timeout(const Duration(seconds: 90));
     final response = await http.Response.fromStream(streamed);
@@ -551,7 +572,7 @@ class LaunchpadApi {
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
-    final response = await http.get(Uri.parse('$baseUrl$path')).timeout(const Duration(seconds: 45));
+    final response = await http.get(Uri.parse('$baseUrl$path'), headers: authHeaders).timeout(const Duration(seconds: 45));
     return _decode(response);
   }
 
@@ -559,7 +580,7 @@ class LaunchpadApi {
     final response = await http
         .post(
           Uri.parse('$baseUrl$path'),
-          headers: {'Content-Type': 'application/json'},
+          headers: {...authHeaders, 'Content-Type': 'application/json'},
           body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 90));
@@ -839,9 +860,10 @@ class CodeBox extends StatelessWidget {
 }
 
 class RedactedImagePreview extends StatelessWidget {
-  const RedactedImagePreview({required this.imageUrl, super.key});
+  const RedactedImagePreview({required this.imageUrl, required this.headers, super.key});
 
   final String imageUrl;
+  final Map<String, String> headers;
 
   @override
   Widget build(BuildContext context) {
@@ -853,26 +875,20 @@ class RedactedImagePreview extends StatelessWidget {
           child: Container(
             width: double.infinity,
             color: const Color(0xff101816),
-            child: Image.network(
-              imageUrl,
-              fit: BoxFit.contain,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-                return const SizedBox(
-                  height: 220,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return const SizedBox(
-                  height: 220,
-                  child: Center(
-                    child: Text(
-                      'Redacted image could not be loaded.',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                );
+            child: FutureBuilder<http.Response>(
+              future: http.get(Uri.parse(imageUrl), headers: headers),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text('Protected preview unavailable.');
+                }
+                if (!snapshot.hasData) {
+                  return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
+                }
+                final response = snapshot.data!;
+                if (response.statusCode != 200) {
+                  return const Text('Protected preview unavailable.');
+                }
+                return Image.memory(response.bodyBytes, fit: BoxFit.contain);
               },
             ),
           ),
