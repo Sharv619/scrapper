@@ -13,3 +13,4 @@ local_vault/*
 policy_index/
 
 .venv/
+.launchpad/

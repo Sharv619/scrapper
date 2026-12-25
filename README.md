@@ -54,3 +54,9 @@ cd flutter_app && flutter test
 ```
 
 Tests isolate storage, use synthetic fixtures and mocked providers, and require no real credentials or external services. GitHub Actions checks Python 3.11/3.12 and the Flutter widget test. The policy corpus builder is an explicit operator tool that downloads public policy documents; it is not run automatically or in tests.
+
+## Pull request receipts
+
+Install the open-source [GitHub CLI](https://cli.github.com/) and set up its GitHub access. From the repository root, run `python -m tools.capture_pr 1` to fetch PR status, commit IDs, changed-file stats, and check outcomes. The command replaces the local receipt in `.launchpad/pr_receipts/` atomically after a successful fetch. It runs on demand and is separate from the application and its audit trail.
+
+[PR #1 handoff and next milestone](docs/reviews/pr-1.md)
