@@ -54,7 +54,8 @@ def test_chat_returns_audit_manifest():
     payload = run_async(chat(ChatRequest(message="hello local vault")))
     assert payload["request_id"].startswith("chat_")
     assert payload["audit"]["data_residency"] == "LOCAL_ONLY"
-    assert len(payload["rag_sources"]) == 3
+    assert payload["rag_sources"] == []
+    assert payload["audit"]["rag_sources"] == []
     assert payload["chat_mode"] in {
         "policy_openrouter_rag",
         "policy_lexical_rag",

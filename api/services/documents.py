@@ -230,7 +230,7 @@ def create_redacted_image_preview(
         return None
 
     width, height = image.size
-    if width < 1 or height < 1:
+    if width < 32 or height < 32:
         return None
 
     boxes = detect_text_like_redaction_boxes(image)
@@ -277,7 +277,7 @@ def create_redacted_image_preview(
                 "Visible text-like regions were detected locally and covered in the image. "
                 "Exact per-field visual redaction still requires an OCR engine with bounding boxes."
             ),
-            "redaction_boxes": len(boxes),
+            "redaction_boxes": min(len(boxes), 80),
         }
 
     pixel_size = max(8, min(width, height) // 42)
@@ -343,7 +343,7 @@ def create_redacted_image_preview(
     return {
         "redacted_image_path": f"/ghosted_outputs/{output_name}",
         "redacted_image_url": f"/ghosted_outputs/{output_name}",
-        "redaction_mode": "privacy_safe_visual_preview",
+        "redaction_mode": "blurred_visual_preview",
         "redaction_summary": (
             "Image output was pixelated and overlaid with redaction bands because "
             "field-level OCR coordinates are not available in the local demo runtime."

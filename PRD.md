@@ -8,6 +8,8 @@ Evolve the demo into a local-first application and AI security platform. Phase 1
 
 A single operator starts the service on loopback with a generated API token, enters that token in the web or Flutter client, and can score prompts, retrieve local policy guidance, analyze uploads, inspect private audit records, and download protected generated previews. Basic workflows must work when all model services are offline.
 
+The phone browser uses a single HTTPS origin for the shell, API, and generated assets. The operator sees separate states for connection required, invalid token, host unavailable, and connected. The browser clears its token and private view on disconnect or reload. Preview downloads require the same authorization as uploads and use no credentials in URLs.
+
 ## Requirements
 
 1. Default processing is local. Provider credentials alone must not enable external processing. OpenRouter synthesis requires both `LAUNCHPAD_ALLOW_EXTERNAL=1` and `LAUNCHPAD_USE_OPENROUTER=1`. Optional Ollama vision permits HTTP loopback origins only. Provider redirects and inherited proxies are disabled.
@@ -18,7 +20,7 @@ A single operator starts the service on loopback with a generated API token, ent
 6. Upload JSON must omit raw document text, unmasked entity values, and model-generated document descriptions. Return classifications and detected tokens only. Original filenames are replaced with opaque request-scoped names. Protected generated outputs remain heuristic and may contain sensitive material.
 7. Audit metadata must exclude prompts, answers, payload snippets, document contents, original filenames, paths, entity values, and exception bodies. Store only fixed classification fields, pattern identifiers, mode and redaction counts. Expose legacy records through a safe projection.
 8. Persist files using same-directory temporary files, flush/fsync, atomic replacement, and private permissions. Serialize the per-record/latest pair within one process. Each file is atomic; the pair is not a transaction. A crash between replacements can leave latest pointing to the previous complete event. Deploy one worker; audit storage is not an append-only or tamper-evident ledger.
-9. Keep existing endpoint methods and response containers where safe. Intentional changes: authentication, evidence-derived routing, `autonomy_score: null`, no raw analysis fields, opaque filenames, reduced audit metadata, protected downloads, and no fabricated startup security state.
+9. Keep existing endpoint methods and response containers where safe. Intentional changes: authentication, evidence-derived routing, `autonomy_score: null`, no raw analysis fields, opaque filenames, reduced audit metadata, protected downloads, and no fabricated startup security state. Uploads report stored, preview available, or mask applied. Blocked prompts and requests with no matching policy passage produce empty source lists.
 
 ## Architecture
 

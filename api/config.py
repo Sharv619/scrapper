@@ -36,51 +36,29 @@ POLICY_INDEX_PATH = POLICY_INDEX_DIR / "chunks.json"
 ENV_PATH = BASE_DIR / ".env"
 
 
-RAG_SOURCES = [
-    {
-        "title": "Voluntary AI Safety Standard: The 10 Guardrails",
-        "uri": "https://www.industry.gov.au/publications/voluntary-ai-safety-standard/10-guardrails",
-        "relevance": 0.96,
-        "excerpt": "Australian guardrails for accountable, risk-managed AI deployment.",
-    },
-    {
-        "title": "The Legal Landscape for AI in Australia",
-        "uri": "https://www.industry.gov.au/publications/voluntary-ai-safety-standard/legal-landscape-ai-australia",
-        "relevance": 0.91,
-        "excerpt": "Existing Australian laws that can apply to AI systems.",
-    },
-    {
-        "title": "OAIC Privacy Guidance for AI Products",
-        "uri": "https://www.oaic.gov.au/privacy/privacy-guidance-for-organisations-and-government-agencies/guidance-on-privacy-and-the-use-of-commercially-available-ai-products",
-        "relevance": 0.88,
-        "excerpt": "Privacy Act and Australian Privacy Principles guidance for AI use.",
-    },
-]
-
-
 WORKFLOW_COPY = {
     "ghost_vision": {
         "title": "Ghost Vision Mask",
         "description": "Document and image ghosting",
-        "status": "Ghosted",
+        "status": "No activity",
         "tone": "ghosted",
     },
     "prompt_firewall": {
         "title": "Prompt Firewall",
         "description": "Injection scoring and blocking",
-        "status": "Heuristic Check",
+        "status": "No activity",
         "tone": "verified",
     },
     "audit_trail": {
         "title": "Audit Trail",
-        "description": "Reasoning manifest ledger",
-        "status": "Ready",
+        "description": "Recorded workflow events",
+        "status": "No activity",
         "tone": "local",
     },
     "proxy": {
         "title": "Provider Routing",
         "description": "Provider routing metadata",
-        "status": "Ready",
+        "status": "No activity",
         "tone": "local",
     },
 }

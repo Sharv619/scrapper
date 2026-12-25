@@ -13,7 +13,15 @@ export LAUNCHPAD_API_TOKEN="$(python -c 'import secrets; print(secrets.token_url
 uvicorn api.server:app --host 127.0.0.1 --port 8080 --workers 1
 ```
 
-Open `http://127.0.0.1:8080`, enter your operator token, and click Connect. The browser keeps it in memory only. The Flutter client's Server screen also accepts an in-memory token. API, audit, OpenAPI/docs, and generated-file requests require `Authorization: Bearer <operator-token>`. An unconfigured API returns 503; missing or incorrect tokens return 401. Original uploads are never served. Authentication is a single-operator boundary, not user/tenant isolation. Use TLS if deliberately exposing the service beyond loopback; do not put tokens in URLs.
+Open `http://127.0.0.1:8080` on the host, enter your operator token, and click Connect. Disconnect or reload to clear the browser session. The Flutter client's Server screen also accepts an in-memory token. API, audit, OpenAPI/docs, and generated-file requests require `Authorization: Bearer <operator-token>`. An unconfigured API returns 503, and missing or incorrect tokens return 401. Original uploads are never served. The token grants access to a single operator workspace.
+
+## Open on a phone
+
+1. Keep Uvicorn listening on `127.0.0.1:8080`. Run a TLS reverse proxy on the same host. Forward a single HTTPS origin, including `/`, `/static/`, `/api/`, and `/ghosted_outputs/`, to `http://127.0.0.1:8080`. Preserve the `Authorization` header and use a hostname and certificate your phone trusts.
+2. On a phone that can reach that host, open its HTTPS URL and enter the operator token. Keep the demo on a trusted network. The connection carries the token and uploaded bytes from the phone to the host. The audit's `LOCAL_ONLY` status describes processing and provider routing from the Launchpad host.
+3. Open Ghost, upload a synthetic image, and review or download the private preview. Check Audit for the corresponding event. Select Disconnect to clear the browser session. Downloads already saved to the phone remain there.
+
+Keep both external opt-in flags unset for this walkthrough. Without a built policy index, chat still runs the heuristic check and shows that policy retrieval is unavailable. Image masks and blurred previews are approximate and need review before sharing. A file can be stored successfully with no preview available.
 
 ## Processing and residency
 

@@ -7,19 +7,13 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
-  <form onsubmit="return false" style="padding: 1rem">
-    <label for="api-token">API token</label>
-    <input id="api-token" type="password" autocomplete="off">
-    <button id="connect-api" type="button">Connect</button>
-    <span id="connection-status" role="status">Enter the operator token to connect.</span>
-  </form>
     <div class="app-shell">
       <header class="topbar">
         <div>
           <p class="eyebrow">Launchpad</p>
           <h1 id="screen-title">Command Center</h1>
         </div>
-        <button class="icon-button" id="open-audit" type="button" aria-label="Open audit trail" title="Audit Trail">
+        <button class="icon-button" id="open-audit" type="button" aria-label="Open audit trail" title="Audit Trail" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 4h10l4 4v12H5z"></path>
             <path d="M15 4v5h5"></path>
@@ -28,27 +22,38 @@
           </svg>
         </button>
       </header>
+      <section class="mini-panel connection-panel" aria-label="Host connection">
+        <form id="connection-form">
+          <label for="api-token">Operator token</label>
+          <div class="connection-input">
+            <input id="api-token" type="password" autocomplete="off" required>
+            <button class="primary-button" id="connect-api" type="submit">Connect</button>
+          </div>
+        </form>
+        <p id="connection-status" role="status">Enter the operator token to connect.</p>
+        <button class="primary-button" id="disconnect-api" type="button" hidden>Disconnect</button>
+      </section>
 
-      <main>
+      <main id="private-workspace" hidden>
         <section class="screen is-active" id="screen-command" data-title="Command Center">
           <div class="status-panel">
             <canvas id="signal-canvas" width="680" height="220" aria-label="Security signal chart"></canvas>
             <div class="status-metrics">
               <div>
                 <span class="metric-label">Audit Count</span>
-                <strong id="audit-count">0</strong>
+                <strong id="audit-count">—</strong>
               </div>
               <div>
                 <span class="metric-label">Risk Score</span>
-                <strong id="risk-score">8</strong>
+                <strong id="risk-score">—</strong>
               </div>
               <div>
-                <span class="metric-label">External requests</span>
-                <strong id="autonomy-score">0</strong>
+                <span class="metric-label">External workflows</span>
+                <strong id="external-workflows">—</strong>
               </div>
               <div>
                 <span class="metric-label">Vault Files</span>
-                <strong id="vault-files">0</strong>
+                <strong id="vault-files">—</strong>
               </div>
             </div>
           </div>
@@ -57,19 +62,15 @@
           <div class="workflow-grid" id="workflow-grid"></div>
         </section>
 
-        <section class="screen" id="screen-chat" data-title="Consciousness Chat">
+        <section class="screen" id="screen-chat" data-title="Policy Chat">
           <div class="tool-panel">
             <div class="panel-head">
-              <h2>Consciousness Chat</h2>
-              <span class="state-pill state-verified" id="archive-mode">Heuristic Check</span>
+              <h2>Policy Chat</h2>
+              <span class="state-pill state-verified" id="chat-mode">No activity</span>
             </div>
-            <div class="chat-log" id="chat-log">
-              <article class="message system">
-                <p>Local processing ready.</p>
-              </article>
-            </div>
+            <div class="chat-log" id="chat-log" role="log"></div>
             <form class="chat-form" id="chat-form">
-              <textarea id="chat-input" name="message" rows="3" placeholder="Ask the local consciousness layer"></textarea>
+              <textarea id="chat-input" name="message" rows="3" aria-label="Policy question" placeholder="Ask an Australian AI policy question"></textarea>
               <button class="primary-button" type="submit">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 12h14"></path>
@@ -86,7 +87,7 @@
               <pre id="ghosted-prompt">No prompt yet.</pre>
             </section>
             <section class="mini-panel">
-              <h3>RAG Sources</h3>
+              <h3>Policy sources used</h3>
               <div id="rag-sources"></div>
             </section>
           </div>
@@ -96,7 +97,7 @@
           <div class="tool-panel">
             <div class="panel-head">
               <h2>Ghost Vision</h2>
-              <span class="state-pill state-ghosted">Ghosted</span>
+              <span class="state-pill state-local" id="upload-state">No activity</span>
             </div>
             <form class="upload-zone" id="upload-form">
               <input id="file-input" name="file" type="file" />
@@ -124,8 +125,14 @@
               </div>
             </section>
             <section class="mini-panel">
-              <h3>Ghosted Output Preview</h3>
+              <h3>Private Preview</h3>
               <pre id="ghosted-output">No file processed yet.</pre>
+              <div id="preview-media" hidden>
+                <p>Review the preview before sharing. Heuristic masking may miss sensitive content.</p>
+                <img id="preview-image" alt="Generated image preview" hidden>
+                <a id="preview-download" class="preview-download" download>Download preview</a>
+              </div>
+              <p id="preview-error" role="status" hidden></p>
             </section>
             <section class="mini-panel vault-panel">
               <h3>Vault Confirmation</h3>
@@ -155,7 +162,7 @@
           </div>
           <div class="split-stack">
             <section class="mini-panel">
-              <h3>Top RAG Sources</h3>
+              <h3>Policy sources used</h3>
               <div id="audit-sources"></div>
             </section>
             <section class="mini-panel">
@@ -167,7 +174,7 @@
       </main>
     </div>
 
-    <nav class="tabbar" aria-label="Demo screens">
+    <nav class="tabbar" aria-label="Demo screens" hidden>
       <button class="tab-button is-active" type="button" data-screen="command" title="Command Center">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 13h6V5H4z"></path>
@@ -176,7 +183,7 @@
         </svg>
         <span>Center</span>
       </button>
-      <button class="tab-button" type="button" data-screen="chat" title="Consciousness Chat">
+      <button class="tab-button" type="button" data-screen="chat" title="Policy Chat">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 5h14v10H8l-3 3z"></path>
           <path d="M8 9h8"></path>

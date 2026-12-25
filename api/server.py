@@ -1,5 +1,4 @@
 from __future__ import annotations
-import hashlib
 import json
 import os
 import re
@@ -9,8 +8,8 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from api.config import (AUDIT_DIR, FLUTTER_WEB_DIR, FRONTEND_DIR, GHOSTED_OUTPUTS_DIR, LOCAL_VAULT_DIR, PII_RISK_WEIGHTS, POLICY_INDEX_PATH, RAG_SOURCES, WORKFLOW_COPY)
-from api.services.security import (badges, classify_risk, detect_sensitive_types, ghost_text, route_decision, score_content, secure_filename, security_badges)
+from api.config import (AUDIT_DIR, FLUTTER_WEB_DIR, FRONTEND_DIR, GHOSTED_OUTPUTS_DIR, LOCAL_VAULT_DIR, PII_RISK_WEIGHTS, WORKFLOW_COPY)
+from api.services.security import (classify_risk, detect_sensitive_types, ghost_text, route_decision, score_content, secure_filename, security_badges)
 from api.services.documents import (classify_document, extract_document_entities, analyze_document_like_backpocket, create_redacted_image_preview, is_image_upload, public_document_analysis)
 from api.services.policy import (openrouter_api_key, policy_status, query_policy_companion)
 from api.services.audit import (audit_count, make_manifest, public_manifest, read_latest_manifest, request_id, routing_counts, save_manifest, vault_file_count)
@@ -46,26 +45,31 @@ async def generated_file(filename: str):
 
 
 def workflow_tiles(latest: dict[str, Any]) -> list[dict[str, Any]]:
-    security_states = latest.get("security_states", {})
-    latest_workflow = latest.get("workflow", "Command Center")
-    tiles: list[dict[str, Any]] = []
-
-    for workflow_id, copy in WORKFLOW_COPY.items():
-        tile = {"id": workflow_id, **copy}
-        tile["active"] = copy["title"] == latest_workflow
-        tiles.append(tile)
-
-    for tile in tiles:
-        if tile["id"] == "prompt_firewall" and security_states.get(
-            "Prompt Injection Blocked"
-        ):
-            tile["status"] = "Prompt Injection Blocked"
-            tile["tone"] = "blocked"
-        if tile["id"] == "ghost_vision" and security_states.get("Ghosted"):
-            tile["status"] = "Ghosted"
-            tile["tone"] = "ghosted"
-
-    return tiles
+    states = latest.get("security_states", {})
+    workflow = latest.get("workflow")
+    residency = latest.get("data_residency")
+    tiles = {key: {"id": key, **copy, "active": False} for key, copy in WORKFLOW_COPY.items()}
+    if latest.get("request_id"):
+        tiles["audit_trail"].update(status="Event recorded", active=True)
+        tiles["proxy"].update(status=residency or "UNKNOWN", active=True)
+        if residency == "EXTERNAL_TRANSFER":
+            tiles["proxy"]["tone"] = "ghosted"
+    if workflow in {"Prompt Firewall", "Consciousness Chat"}:
+        blocked = states.get("Prompt Injection Blocked")
+        tiles["prompt_firewall"].update(
+            status="Prompt Injection Blocked" if blocked else "Checked",
+            tone="blocked" if blocked else "verified",
+            active=True,
+        )
+    if workflow == "Ghost Vision":
+        preview_status = latest.get("metadata", {}).get("preview_status")
+        tiles["ghost_vision"].update(
+            status={"masked": "Mask applied", "preview": "Preview available", "stored": "Stored"}.get(
+                preview_status, "Upload recorded"
+            ),
+            active=True,
+        )
+    return list(tiles.values())
 
 
 @app.get("/")
@@ -84,10 +88,10 @@ async def status() -> dict[str, Any]:
     return {
         "workflows": workflow_tiles(latest),
         "audit_count": audit_count(),
-        "latest_risk_score": latest.get("risk_score", 8),
-        "latest_request_id": latest.get("request_id", "demo_bootstrap"),
+        "latest_risk_score": latest.get("risk_score"),
+        "latest_request_id": latest.get("request_id"),
         "security_states": latest.get("security_states", {}),
-        "badges": latest.get("badges", badges()),
+        "badges": latest.get("badges", []),
         "system_metrics": {
             "autonomy_score": None,
             "local_decisions": counts["local"],
@@ -178,17 +182,17 @@ async def chat(request: ChatRequest) -> dict[str, Any]:
                 "to enable source-backed guidance."
             )
 
-    rag_sources = policy_result["sources"] or RAG_SOURCES[:3]
+    rag_sources = policy_result["sources"]
     provider = (
         "openrouter-policy-rag"
         if policy_result.get("mode") == "policy_openrouter_rag"
         else "local-policy-rag"
-        if policy_result.get("available")
+        if policy_result.get("mode") == "policy_lexical_rag"
         else "local-heuristics"
     )
     embedding_model = (
         "lexical-policy-index"
-        if policy_result.get("available")
+        if rag_sources
         else "none"
     )
 
@@ -225,10 +229,10 @@ async def chat(request: ChatRequest) -> dict[str, Any]:
         "risk_score": score["risk_score"],
         "risk_level": score["risk_level"],
         "blocked": score["blocked"],
-        "routing_decision": {**routing_snapshot(provider), "destination": provider},
+        "routing_decision": {**routing_snapshot(provider), "destination": "blocked" if score["blocked"] else provider},
         "chat_mode": policy_result.get("mode", "guarded_fallback"),
         "policy_available": policy_result.get("available", False),
-        "archive_available": policy_result.get("available", False),
+        "archive_available": False,
         "badges": manifest["badges"],
         "audit": manifest,
     }
@@ -250,8 +254,11 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
     vault_path = LOCAL_VAULT_DIR / vault_name
     atomic_write(vault_path, content)
 
-    digest = hashlib.sha256(content).hexdigest()
-    text_preview = content[:4096].decode("utf-8", errors="ignore")
+    content_type = file.content_type or "application/octet-stream"
+    image_upload = is_image_upload(safe_name, content_type)
+    text_preview = ""
+    if not image_upload and Path(safe_name).suffix != ".pdf" and b"\x00" not in content[:4096]:
+        text_preview = content[:4096].decode("utf-8", errors="ignore")
     document_analysis = analyze_document_like_backpocket(
         file_path=vault_path,
         text=text_preview,
@@ -263,7 +270,7 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
         analysis_text, filename=safe_name, content_type=file.content_type or ""
     )
     visual_redaction = None
-    if is_image_upload(safe_name, file.content_type or ""):
+    if image_upload:
         visual_redaction = create_redacted_image_preview(
             file_path=vault_path,
             request_id_value=rid,
@@ -272,16 +279,28 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
             document_analysis=document_analysis,
         )
 
-    if analysis_text.strip():
-        ghosted_preview = ghost_text(analysis_text)[:1000]
-    else:
-        ghosted_preview = (
-            f"<BINARY_FILE_{digest[:12]}> held in local_vault. "
-            "Visual identifiers and metadata are masked in the demo manifest."
-        )
+    masked_text = ghost_text(analysis_text)
+    masking_applied = masked_text != analysis_text or bool(
+        visual_redaction and visual_redaction["redaction_boxes"]
+    )
+    ghosted_preview = masked_text[:1000]
+    output_url = ""
+    if ghosted_preview.strip():
+        output_path = GHOSTED_OUTPUTS_DIR / f"{rid}_{Path(safe_name).stem}.ghosted.txt"
+        atomic_write(output_path, ghosted_preview.encode("utf-8"))
+        output_url = f"/ghosted_outputs/{output_path.name}"
 
-    output_path = GHOSTED_OUTPUTS_DIR / f"{rid}_{Path(safe_name).stem}.ghosted.txt"
-    atomic_write(output_path, ghosted_preview.encode('utf-8'))
+    preview_status = "stored"
+    if visual_redaction or output_url:
+        preview_status = "masked" if masking_applied else "preview"
+
+    detected_tokens = re.findall(r"<[A-Z_]+_[a-f0-9]+>", ghosted_preview)
+    if detected_tokens:
+        preview_summary = "Document text retained locally. Detected tokens: " + " ".join(detected_tokens)
+    elif visual_redaction or output_url:
+        preview_summary = "A private preview is available. Review it before sharing."
+    else:
+        preview_summary = "Original stored locally. No preview was generated."
 
     sensitive_hits = [item for item in detected if item != "No sensitive pattern detected"]
     risk_score = min(98, 8 + sum(PII_RISK_WEIGHTS.get(item, 18) for item in sensitive_hits))
@@ -294,35 +313,34 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
     )
     metadata = {
         "detected_sensitive_types": detected,
-        "content_type": file.content_type or "application/octet-stream",
-        "document_analysis": public_document_analysis(document_analysis),
+        "preview_status": preview_status,
         "risk_level": risk_level,
-        "routing_decision": routing,
     }
     if visual_redaction:
-        metadata.update(visual_redaction)
+        metadata["redaction_boxes"] = visual_redaction["redaction_boxes"]
 
     manifest = make_manifest(
         request_id_value=rid,
         workflow="Ghost Vision",
         risk_score=risk_score,
         blocked=False,
-        ghosted=True,
-        summary="Original file stored locally and ghosted output prepared.",
+        ghosted=masking_applied,
+        summary="Original file stored locally.",
         metadata=metadata,
     )
-    manifest["badges"] = security_badges(ghosted=True, risk_level=risk_level)
+    manifest["badges"] = security_badges(ghosted=masking_applied, risk_level=risk_level)
     save_manifest(manifest)
 
     return {
         "request_id": rid,
         "audit_url": f"/api/audit/{rid}",
         "original_filename": safe_name,
+        "preview_status": preview_status,
         "detected_sensitive_types": detected,
-        "ghosted_output_preview": "Document text retained locally. Detected tokens: " + " ".join(re.findall(r"<[A-Z_]+_[a-f0-9]+>", ghosted_preview)),
+        "ghosted_output_preview": preview_summary,
         "document_analysis": public_document_analysis(document_analysis),
         "vault_confirmation": f"Original stayed in /local_vault/{vault_name}",
-        "ghosted_output_path": f"/ghosted_outputs/{output_path.name}",
+        "ghosted_output_path": output_url,
         "redacted_image_url": visual_redaction["redacted_image_url"] if visual_redaction else "",
         "redacted_image_path": visual_redaction["redacted_image_path"] if visual_redaction else "",
         "redaction_mode": visual_redaction["redaction_mode"] if visual_redaction else "",

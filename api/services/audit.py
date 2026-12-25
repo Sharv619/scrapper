@@ -9,7 +9,7 @@ from .routing import routing_snapshot
 from .security import badges
 
 _lock = threading.Lock()
-_ALLOWED_METADATA = {'detected_sensitive_types', 'injection_matches', 'risk_level', 'redaction_boxes', 'policy_mode'}
+_ALLOWED_METADATA = {'detected_sensitive_types', 'injection_matches', 'risk_level', 'redaction_boxes', 'policy_mode', 'preview_status'}
 
 
 def now_iso():

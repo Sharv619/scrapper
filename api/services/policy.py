@@ -5,7 +5,7 @@ import re
 from typing import Any
 from urllib.error import URLError
 from urllib.request import Request
-from api.config import ENV_PATH, POLICY_INDEX_PATH, POLICY_SOURCES_DIR, RAG_SOURCES
+from api.config import ENV_PATH, POLICY_INDEX_PATH, POLICY_SOURCES_DIR
 from .routing import external_enabled, ollama_base, record_transfer
 from .http import provider_open
 
@@ -78,25 +78,28 @@ def query_policy_companion(message: str) -> dict[str, Any]:
         }
 
     matches = search_policy_chunks(message, chunks, limit=6)
-    sources = normalize_policy_sources(matches)
     if not matches:
-        matches = search_policy_chunks("AI guardrails privacy safety human oversight", chunks, limit=6)
-        sources = normalize_policy_sources(matches)
+        return {
+            "available": True,
+            "answer": "No matching policy passages found.",
+            "sources": [],
+            "mode": "policy_no_match",
+        }
 
     try:
         answer, provider = synthesize_policy_answer(message, matches)
         return {
             "available": True,
             "answer": answer,
-            "sources": sources,
+            "sources": normalize_policy_sources(matches if provider == "policy_openrouter_rag" else matches[:5]),
             "mode": provider,
         }
-    except Exception as exc:
+    except Exception:
         answer = extractive_policy_answer(message, matches)
         return {
             "available": True,
             "answer": answer,
-            "sources": sources,
+            "sources": normalize_policy_sources(matches[:5]),
             "mode": "policy_lexical_rag",
             "error": "Provider synthesis failed; local extractive answer returned",
         }
@@ -106,7 +109,7 @@ def search_policy_chunks(query: str, chunks: list[dict[str, Any]], limit: int = 
     cleaned_query = re.sub(r"^/(search|policy)\s+", "", query.strip(), flags=re.I)
     terms = tokenize(cleaned_query)
     if not terms:
-        return chunks[:limit]
+        return []
 
     phrase = cleaned_query.lower()
     scored = []
@@ -120,7 +123,7 @@ def search_policy_chunks(query: str, chunks: list[dict[str, Any]], limit: int = 
                 score += 5
         if len(phrase) >= 12 and phrase in haystack:
             score += 18
-        if any(term in {"law", "laws", "legal", "regulation", "regulations", "privacy", "guardrails", "safety"} for term in terms):
+        if score and any(term in {"law", "laws", "legal", "regulation", "regulations", "privacy", "guardrails", "safety"} for term in terms):
             if chunk.get("kind") in {"legal_landscape", "guardrails", "privacy_guidance", "law_guidance", "standard"}:
                 score += 5
         if score:
@@ -155,7 +158,6 @@ def normalize_policy_sources(chunks: list[dict[str, Any]]) -> list[dict[str, Any
             {
                 "title": chunk.get("title", "Australian AI policy source"),
                 "uri": chunk.get("url", ""),
-                "relevance": 0.88,
                 "excerpt": chunk.get("text", "")[:260],
                 "source_type": chunk.get("kind", "policy"),
                 "publisher": chunk.get("publisher", ""),
@@ -164,7 +166,7 @@ def normalize_policy_sources(chunks: list[dict[str, Any]]) -> list[dict[str, Any
         )
         if len(sources) >= 3:
             break
-    return sources or RAG_SOURCES[:3]
+    return sources
 
 
 def synthesize_policy_answer(query: str, chunks: list[dict[str, Any]]) -> tuple[str, str]:
