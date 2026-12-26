@@ -37,6 +37,6 @@ def record_transfer(provider, destination, payload_bytes, *, external, outcome='
 
 def routing_snapshot(provider='local-heuristics'):
     events = list(_events.get() or [])
-    external = any(e['external'] for e in events)
+    external = any(e['external'] and e['outcome'] != 'not_sent' for e in events)
     return {'provider': provider, 'data_residency': 'EXTERNAL_TRANSFER' if external else 'LOCAL_ONLY',
             'transfers': events, 'external_opt_in': external_enabled()}

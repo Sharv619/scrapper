@@ -97,18 +97,19 @@ def ollama_vision_analysis(file_path: Path) -> dict[str, Any] | None:
         )
         transfer = record_transfer('ollama-vision', 'loopback', len(request.data), external=False)
         with provider_open(request, timeout=int(os.getenv("LAUNCHPAD_VISION_TIMEOUT", "45"))) as response:
-            result = json.loads(response.read().decode("utf-8"))
+            payload = response.read(65537)
+        if len(payload) > 65536:
+            raise ValueError("Vision response too large")
+        result = json.loads(payload)
+        content = result["message"]["content"]
+        parsed = json.loads(content)
+        text = parsed["text"]
+        confidence = parsed.get("confidence", 0.72)
+        if not isinstance(text, str) or len(text) > 16000 or type(confidence) not in (int, float) or not 0 <= confidence <= 1:
+            raise ValueError("Invalid vision response")
         transfer["outcome"] = "completed"
-        content = result.get("message", {}).get("content", "")
-        json_match = re.search(r"\{.*\}", content, flags=re.S)
-        if not json_match:
-            return None
-        parsed = json.loads(json_match.group(0))
-        parsed.setdefault("visual_elements", [])
-        parsed.setdefault("confidence", 0.72)
-        parsed.setdefault("description", f"Ollama vision analysis via {model}")
-        return parsed
-    except Exception:
+        return {"text": text, "confidence": confidence}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
         if "transfer" in locals():
             transfer["outcome"] = "failed"
         return None
@@ -345,7 +346,7 @@ def create_redacted_image_preview(
         "redacted_image_url": f"/ghosted_outputs/{output_name}",
         "redaction_mode": "blurred_visual_preview",
         "redaction_summary": (
-            "Image output was pixelated and overlaid with redaction bands because "
+            "Image output was pixelated and overlaid with mask bands because "
             "field-level OCR coordinates are not available in the local demo runtime."
         ),
         "redaction_boxes": 0,

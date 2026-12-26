@@ -1,5 +1,6 @@
 """Versioned audit records contain evidence and classifications, never input/output bodies."""
 from datetime import datetime, timezone
+from heapq import nlargest
 import json
 import threading
 import uuid
@@ -9,7 +10,7 @@ from .routing import routing_snapshot
 from .security import badges
 
 _lock = threading.Lock()
-_ALLOWED_METADATA = {'detected_sensitive_types', 'injection_matches', 'risk_level', 'redaction_boxes', 'policy_mode', 'preview_status'}
+_ALLOWED_METADATA = {'detected_sensitive_types', 'injection_matches', 'risk_level', 'redaction_boxes', 'policy_mode', 'preview_status', 'deleted_upload_id'}
 
 
 def now_iso():
@@ -56,7 +57,7 @@ def save_manifest(manifest):
     manifest['badges'].append({'label': routing['data_residency'], 'tone': 'local' if manifest['security_states']['LOCAL_ONLY'] else 'ghosted'})
     manifest['metadata'] = sanitized_metadata(manifest.get('metadata'))
     # Source evidence uses public policy references only; omit text excerpts.
-    manifest['rag_sources'] = [{k: s[k] for k in ('title', 'uri') if k in s} for s in manifest.get('rag_sources', [])]
+    manifest['rag_sources'] = [{k: s[k] for k in ('title', 'uri', 'source_id', 'source_version', 'chunk_id', 'date') if k in s} for s in manifest.get('rag_sources', [])]
     payload = json.dumps(manifest, indent=2).encode('utf-8')
     with _lock:
         atomic_write(AUDIT_DIR / f"{manifest['request_id']}.json", payload)
@@ -73,7 +74,7 @@ def read_latest_manifest():
         return default_manifest()
     try:
         return public_manifest(json.loads(LATEST_MANIFEST.read_text(encoding='utf-8')))
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError):
         return default_manifest()
 
 
@@ -82,7 +83,7 @@ def audit_count():
 
 
 def vault_file_count():
-    return sum(p.is_file() for p in LOCAL_VAULT_DIR.iterdir())
+    return sum(p.is_file() and not p.name.startswith(".") for p in LOCAL_VAULT_DIR.iterdir())
 
 
 def routing_counts():
@@ -93,6 +94,39 @@ def routing_counts():
         try:
             residency = public_manifest(json.loads(path.read_text()))['data_residency']
             counts[{'LOCAL_ONLY': 'local', 'EXTERNAL_TRANSFER': 'external'}.get(residency, 'unknown')] += 1
-        except (ValueError, OSError, KeyError):
+        except (ValueError, OSError, KeyError, AttributeError):
             counts['unknown'] += 1
     return counts
+
+
+def persist_external_intent(request_id_value, risk_score):
+    """Commit conservative transfer evidence before the outbound request starts."""
+    manifest = make_manifest(request_id_value=request_id_value, workflow="Consciousness Chat",
+                             risk_score=risk_score, provider="openrouter-policy-rag")
+    manifest["event_type"] = "transfer.pending"
+    manifest["summary"] = "External attempt may have occurred; completion is unconfirmed"
+    save_manifest(manifest)
+
+
+def _history_rows(before):
+    for path in AUDIT_DIR.glob("*.json"):
+        if path == LATEST_MANIFEST or path.is_symlink():
+            continue
+        try:
+            event = public_manifest(json.loads(path.read_text(encoding="utf-8")))
+            request = event.get("request_id")
+            stamp = event.get("timestamp") or ""
+            if isinstance(request, str) and isinstance(stamp, str):
+                key = f"{stamp}|{request}"
+                if before is None or key < before:
+                    yield key, event
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
+
+
+def audit_history(*, limit, before=None):
+    records = nlargest(limit + 1, _history_rows(before), key=lambda row: row[0])
+    return {
+        "items": [event for _, event in records[:limit]],
+        "next_before": records[limit - 1][0] if len(records) > limit else None,
+    }

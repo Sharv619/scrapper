@@ -1,0 +1,59 @@
+# Launchpad Phase 2 PRD
+
+- **Status** Implemented core workflows under review. Remaining release checks are in [release readiness](release-readiness.md).
+- **Starting point** Phase 1 merged in PR #2 and the original phone demo requirements.
+- **Primary user** A single operator running Launchpad on a laptop or homelab host and using it from a phone browser.
+
+## Product outcome
+
+From one phone URL, the operator can connect to their Launchpad host, inspect a prompt check, ask a public policy or private archive question, upload a supported file, review a private preview, and see what happened in the audit trail. The dashboard identifies which operations ran, what they used, and whether data left the host. The core workflow works without internet access after dependencies and any chosen local model have been installed.
+
+The four command center workflows remain Ghost Vision, Prompt Firewall, Audit Trail, and Provider Routing. Public Policy and Private Archive are distinct chat modes. Treat the browser as the reference client for the phone workflow. Keep Flutter compatible with the API and provide a native client walkthrough after the browser path is complete.
+
+## Work before the Phase 1 merge
+
+Fix the expected pre-login state in the browser, add authenticated browser preview display and download, align Flutter with fields that omit document values, and show audit and workflow labels based on the actual operation. Make the setup guide consistent for desktop loopback and intentional phone access. Keep test data synthetic and require a recorded browser walkthrough plus existing CI when testing is authorized. Leave the PR for human review. Keep external synthesis disabled in the default demo until the durable evidence and consent conditions below are met.
+
+## Functional requirements
+
+| ID | Requirement | Acceptance evidence |
+| --- | --- | --- |
+| P2-01 | Serve the phone browser and API from one FastAPI-backed origin. Distinguish connection required, bad token, offline host, and connected. Accept token entry in memory and clear it on disconnect or reload. Document the local loopback and phone HTTPS setups. | A phone browser opens one URL, connects, performs chat and an upload, opens the protected preview and audit, then reconnects after the token is cleared. A bad token and an unreachable host produce different states. The client sends credentials only to its configured origin. |
+| P2-02 | Build the public Australian policy index from bundled snapshots. Make remote refresh an explicit operator action for public sources. Validate index structure and version. Derive readiness from a usable index. | With network unavailable, a fresh setup builds a nonempty index from the bundled text files and answers a known policy question. A missing, empty, or malformed index reports the appropriate unavailable state. A failed refresh leaves the last good index usable. |
+| P2-03 | Return evidence tied to the answer. Select citations from chunks actually used. Use stable source and chunk identifiers and source date/version. Give a clear no-match response. Separate a suggested reading list from citations. Remove fixed relevance percentages or define a real score with a clear meaning. | A known public-policy question yields the expected source and chunk identifiers. A blocked prompt, no-match question, and unavailable index produce no retrieval citations. Audit carries safe source references and the client renders them without inventing a percentage. |
+| P2-04 | Deliver Private Archive as an optional local integration. Define a small retrieval adapter around `sharvilak_writes/chat_consciousness.py` if that project can be accessed and its interface reviewed. Scope it to an operator-configured, read-only corpus. Use the existing retriever where possible and optionally synthesize via loopback Ollama. Keep separate readiness and corpus identifiers for archive and policy. | A synthetic archive query returns the expected local citations, and neither the query nor archive material reaches an external provider, including when public-policy synthesis is enabled. A disabled adapter, missing index, wrong model, or offline Ollama reports the specific condition and preserves extractive fallback when local retrieval is available. |
+| P2-05 | Make Ghost Vision actionable on a phone. Start with UTF-8 text, PNG, and JPEG. Validate input type and limits before expensive work. Validate optional Ollama results against a bounded, typed schema and fall back locally on malformed output. Show actual states for stored, unsupported, analysis failed, no matches, and preview available. Keep originals private and give the operator authenticated, same-origin preview access. Use plain language about limits of heuristic masking. | Synthetic phone uploads cover supported formats, unsupported input, missing preview, oversized input, and malformed mocked vision responses. Original bytes remain in the private data root. API and audit do not include raw document text or entity values. The browser displays or downloads a protected preview only when one exists. |
+| P2-06 | Make Prompt Firewall a clear action within the dashboard. Show which check triggered and whether it blocked provider handoff. Treat patterns and risk scores as heuristic signals. Keep actual routing and policy checks distinguishable in the UI. | A known blocked synthetic prompt produces a block event and no provider call. A routine prompt reports what ran and the resulting route. Startup shows no activity. Uploads claim masking only when it was performed. |
+| P2-07 | Preserve evidence across slow, failed, or interrupted requests. Persist a minimal intent before any external handoff and update it with transport and workflow outcomes. Support audit history with request IDs, timestamps, workflow, route, outcome, and safe public source identifiers or opaque private source IDs. Count local workflows, external attempts, and unknown records clearly. | Mock a successful call and failed call, and simulate termination after durable intent. The latter remains visible as an unresolved possible transfer after restart. A failed intent write prevents external egress. Local fallback never erases an external attempt. Legacy records remain readable via a safe projection. |
+| P2-08 | Require explicit operator action for each external public-policy synthesis request, in addition to the environment opt-in. Show destination and which classes of data will be sent. Enforce corpus-specific egress policy on the server. Private Archive, file uploads, and blocked prompts stay on their local path. | With a provider key present, local flows produce zero external transport calls. With configured opt-in and explicit approval, only public-policy synthesis runs externally. Mock transport verifies the request contract. The confirmation explains the limits of pattern-based masking. |
+| P2-09 | Keep the command center responsive while a model or image operation is in progress. Bound work concurrency, provider response size and time, and file limits. Track upload lifecycle and provide a local inventory and operator deletion of originals plus derived previews. Preserve minimal historical audit and record deletion without naming files. | A synthetic slow model call does not hold up status requests. If an upload stops partway, restart recovers or cleans up the pending item. Deletion removes the linked artifacts and records a minimal event. Audit/history endpoints use bounded pages. |
+
+## Architecture and delivery choices
+
+Keep FastAPI and the existing web shell as the application entry point. Retain the service boundaries from Phase 1. Use one central routing policy to authorize egress before provider calls and give every call the same request identifier used by the audit record. Run provider I/O and image processing off the API event loop with bounded concurrency. Keep the original file and preview bytes in private storage.
+
+Use a local SQLite catalog for request state, durable transfer intent, audit history, and document inventory if the Phase 2 implementation adopts a transactional index. SQLite fits the single-host scope and ships with Python. Keep request IDs stable across the transition, import only safe historical projections, and retain the existing latest and by-ID audit API behavior. Continue to treat JSON exports as safe projections of recorded events. Reconcile file changes with catalog state on restart because filesystem and database writes have separate commit boundaries. Implement no storage change before the lifecycle requirements are agreed.
+
+Keep a same-origin web client and prefer HTTPS transport for a physical phone with an operator-managed local endpoint. Document explicitly that files travel from the phone to that host over the chosen connection. A local runtime status concerns the host’s provider path. It does not describe where the phone or any optional network intermediary is located. Use the existing operator token model for this phase.
+
+The archive code lives outside this repository. Before implementing the adapter, inspect the authorized source, confirm its storage and retrieval contracts, and identify the local Ollama model and timeout behavior. Use a synthetic adapter and archive fixture first. If the separate project is unavailable, prove the public corpus and phone workflow independently and keep Private Archive visibly unavailable until integration can be verified.
+
+## Order of work
+
+1. **Merge readiness.** Resolve the Phase 1 client and reporting gaps. Verify the one-origin phone walkthrough with synthetic data when the user authorizes execution. Keep the external path off for the demo until durable intent lands.
+2. **Offline public policy and evidence.** Deliver validated offline indexing, truthful citations, bounded audit history, and resilient external-attempt recording. Enable the optional external path only after per-request consent and corpus isolation checks pass.
+3. **Private archive and document lifecycle.** Integrate the authorized archive locally, add the synthetic acceptance fixtures, and finish the supported-format upload and deletion flow. Keep archive and public policy independently shippable.
+
+## Phase exit criteria
+
+- A recorded phone walkthrough covers connect, firewall, public policy, upload, protected preview, audit, and disconnect on one origin. Include the private archive walkthrough once the adapter dependency is available.
+- Offline setup from bundled snapshots works after dependencies are installed, and clients show honest unavailable states for a missing corpus or model.
+- Every exhibited citation references evidence used in that response. The UI distinguishes no activity, no match, blocked, local processing, failed/possible external transfer, and unknown historical state.
+- Synthetic acceptance fixtures confirm the access, egress, failure-recovery, and storage boundaries above. Add HTTP regressions and one browser acceptance flow. Mock all external provider traffic in automated checks and use no personal archive data or live credentials in CI.
+- Capture a short runbook for local setup, phone access, data locations, archive prerequisites, and how to remove stored files. Record the actual CI/browser outcomes in the implementation PR.
+
+## Scope boundaries
+
+Phase 2 targets the single-operator local application and the original phone demo. Repository scanning, SaaS hosting, multitenancy, arbitrary archive crawling, autonomous remediation, full OCR/PDF sanitization, compliance certification, and mandatory cloud services are deferred. Optional private archive integration depends on access to the separate project. Document classification and image masking remain preview tools for human review.
+
+[Static audit basis and draft implementation](https://github.com/Sharv619/scrapper/pull/2) · [Original demo requirements](https://github.com/Sharv619/scrapper/blob/e73a278/PRD.md)

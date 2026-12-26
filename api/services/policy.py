@@ -8,18 +8,25 @@ from urllib.request import Request
 from api.config import ENV_PATH, POLICY_INDEX_PATH, POLICY_SOURCES_DIR
 from .routing import external_enabled, ollama_base, record_transfer
 from .http import provider_open
+from .policy_index import read_index
+from .audit import persist_external_intent
+
+def openrouter_ready() -> bool:
+    return external_enabled() and os.getenv("LAUNCHPAD_USE_OPENROUTER", "0") == "1" and bool(openrouter_api_key())
+
 
 def policy_status(check_llm: bool = False) -> dict[str, Any]:
-    index = load_policy_index()
+    index_state, index = read_index(POLICY_INDEX_PATH)
     return {
         "root": str(POLICY_SOURCES_DIR),
         "index_path": str(POLICY_INDEX_PATH),
-        "policy_index_exists": POLICY_INDEX_PATH.exists(),
+        "policy_index_exists": index_state != "missing",
+        "policy_index_state": index_state,
         "indexed_documents": index.get("documents", 0),
         "indexed_chunks": len(index.get("chunks", [])),
-        "openrouter_ready": external_enabled() and os.getenv("LAUNCHPAD_USE_OPENROUTER", "0") == "1" and bool(openrouter_api_key()),
+        "openrouter_ready": openrouter_ready(),
         "ollama_ready": ollama_ready() if check_llm else False,
-        "rag_enabled": POLICY_INDEX_PATH.exists(),
+        "rag_enabled": index_state == "ready",
         "mode": "australian_ai_policy_rag",
     }
 
@@ -57,24 +64,15 @@ def openrouter_api_key() -> str:
     )
 
 
-def load_policy_index() -> dict[str, Any]:
-    if not POLICY_INDEX_PATH.exists():
-        return {"documents": 0, "chunks": []}
-    try:
-        return json.loads(POLICY_INDEX_PATH.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return {"documents": 0, "chunks": []}
-
-
-def query_policy_companion(message: str) -> dict[str, Any]:
-    index = load_policy_index()
+def query_policy_companion(message: str, *, external_intent: tuple[str, int] | None = None) -> dict[str, Any]:
+    index_state, index = read_index(POLICY_INDEX_PATH)
     chunks = index.get("chunks", [])
     if not chunks:
         return {
             "available": False,
             "answer": "",
             "sources": [],
-            "error": "Australian AI policy index has not been built yet. Run tools/build_policy_corpus.py.",
+            "error": f"Policy index is {index_state}. Run python -m tools.build_policy_corpus.",
         }
 
     matches = search_policy_chunks(message, chunks, limit=6)
@@ -87,11 +85,11 @@ def query_policy_companion(message: str) -> dict[str, Any]:
         }
 
     try:
-        answer, provider = synthesize_policy_answer(message, matches)
+        answer, provider = synthesize_policy_answer(message, matches, external_intent=external_intent)
         return {
             "available": True,
             "answer": answer,
-            "sources": normalize_policy_sources(matches if provider == "policy_openrouter_rag" else matches[:5]),
+            "sources": normalize_policy_sources(matches if provider == "policy_openrouter_rag" else matches[:5], message),
             "mode": provider,
         }
     except Exception:
@@ -99,7 +97,7 @@ def query_policy_companion(message: str) -> dict[str, Any]:
         return {
             "available": True,
             "answer": answer,
-            "sources": normalize_policy_sources(matches[:5]),
+            "sources": normalize_policy_sources(matches[:5], message),
             "mode": "policy_lexical_rag",
             "error": "Provider synthesis failed; local extractive answer returned",
         }
@@ -146,34 +144,29 @@ def tokenize(value: str) -> list[str]:
     ]
 
 
-def normalize_policy_sources(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def normalize_policy_sources(chunks: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
     sources = []
-    seen: set[str] = set()
     for chunk in chunks:
-        key = str(chunk.get("url") or chunk.get("title"))
-        if key in seen:
-            continue
-        seen.add(key)
-        sources.append(
-            {
-                "title": chunk.get("title", "Australian AI policy source"),
-                "uri": chunk.get("url", ""),
-                "excerpt": chunk.get("text", "")[:260],
-                "source_type": chunk.get("kind", "policy"),
-                "publisher": chunk.get("publisher", ""),
-                "date": chunk.get("date", ""),
-            }
-        )
-        if len(sources) >= 3:
-            break
+        source = {
+            "title": chunk["title"],
+            "uri": chunk.get("url", ""),
+            "excerpt": first_policy_sentence(chunk["text"], query),
+            "source_type": chunk.get("kind", "policy"),
+            "publisher": chunk.get("publisher", ""),
+            "date": chunk.get("date", ""),
+        }
+        for key in ("source_id", "source_version", "id"):
+            if key in chunk:
+                source["chunk_id" if key == "id" else key] = chunk[key]
+        sources.append(source)
     return sources
 
 
-def synthesize_policy_answer(query: str, chunks: list[dict[str, Any]]) -> tuple[str, str]:
-    key = openrouter_api_key() if external_enabled() else ""
-    if not key or os.getenv("LAUNCHPAD_USE_OPENROUTER", "0") != "1":
+def synthesize_policy_answer(query: str, chunks: list[dict[str, Any]], *, external_intent: tuple[str, int] | None = None) -> tuple[str, str]:
+    if not external_intent or not openrouter_ready():
         return extractive_policy_answer(query, chunks), "policy_lexical_rag"
 
+    key = openrouter_api_key()
     model = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
     prompt = build_policy_prompt(query, chunks)
     payload = {
@@ -206,15 +199,24 @@ def synthesize_policy_answer(query: str, chunks: list[dict[str, Any]]) -> tuple[
     timeout = int(os.getenv("OPENROUTER_TIMEOUT", "45"))
     transfer = record_transfer('openrouter', 'openrouter.ai', len(request.data), external=True)
     try:
+        persist_external_intent(*external_intent)
+    except OSError:
+        # Keep conservative evidence if the per-request write succeeded but the mirror failed.
+        transfer["outcome"] = "not_sent"
+        raise
+    try:
         with provider_open(request, timeout=timeout) as response:
-            result = json.loads(response.read().decode("utf-8"))
+            payload = response.read(256 * 1024 + 1)
+        if len(payload) > 256 * 1024:
+            raise ValueError("Provider response exceeds limit")
+        result = json.loads(payload)
         transfer['outcome'] = 'completed'
     except Exception:
         transfer['outcome'] = 'failed'
         raise
     choices = result.get("choices") or []
     content = choices[0].get("message", {}).get("content") if choices else ""
-    if not content:
+    if not isinstance(content, str) or not content.strip():
         raise RuntimeError("OpenRouter returned no answer content")
     return content.strip(), "policy_openrouter_rag"
 
@@ -257,19 +259,22 @@ def extractive_policy_answer(query: str, chunks: list[dict[str, Any]]) -> str:
         "Closest obligations and safeguards to check:",
     ]
     for chunk in chunks[:5]:
-        excerpt = first_policy_sentence(chunk.get("text", ""))
+        excerpt = first_policy_sentence(chunk.get("text", ""), query)
         lines.append(f"- {excerpt} ({chunk.get('title')})")
     lines.append("")
     lines.append("Use the cited sources in the audit panel as the authority trail before making a compliance decision.")
     return "\n".join(lines)
 
 
-def first_policy_sentence(text: str) -> str:
+def first_policy_sentence(text: str, query: str = "") -> str:
     compact = re.sub(r"\s+", " ", text).strip()
-    sentences = re.split(r"(?<=[.!?])\s+", compact)
-    for sentence in sentences:
-        if 70 <= len(sentence) <= 260:
-            return sentence
-    return compact[:240]
-
-
+    sentences = [sentence for sentence in re.split(r"(?<=[.!?])\s+", compact) if len(sentence) >= 40]
+    if query and sentences:
+        terms = set(tokenize(query))
+        best = max(sentences, key=lambda sentence: sum(term in sentence.lower() for term in terms))
+        if len(best) <= 260:
+            return best
+        match = re.search("|".join(re.escape(term) for term in sorted(terms)), best, re.I) if terms else None
+        start = max(0, match.start() - 65) if match else 0
+        return ("…" if start else "") + best[start:start + 240].strip() + ("…" if start + 240 < len(best) else "")
+    return next((sentence for sentence in sentences if len(sentence) <= 260), compact[:240])
