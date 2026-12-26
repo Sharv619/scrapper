@@ -1,253 +1,63 @@
-# Launchpad Phone Demo PRD
+# Launchpad PRD — Phase 1
 
-## 1. Overview
+## Objective and scope
 
-Launchpad is a mobile-first local demo that shows a sovereign AI security workflow on a phone. It combines document/image ghosting, prompt firewall scoring, local archive RAG chat, and a visible audit trail into one FastAPI-served web app.
+Evolve the demo into a local-first application and AI security platform. Phase 1 establishes truthful routing evidence, private data handling, modular services, and repeatable tests. Repository scanning, agents performing autonomous remediation, multi-tenant accounts, cloud hosting, and new cloud dependencies are excluded.
 
-The demo is designed for a short live showcase. It prioritizes reliability, single-URL access, and clear proof that sensitive inputs stay local.
+## User workflows
 
-## 2. Product Goals
+A single operator starts the service on loopback with a generated API token, enters that token in the web or Flutter client, and can score prompts, retrieve local policy guidance, analyze uploads, inspect private audit records, and download protected generated previews. Basic workflows must work when all model services are offline.
 
-1. Provide a phone-ready command center for four security workflows:
-   - Ghost Vision Mask
-   - Prompt Firewall
-   - Sovereign Audit Trail
-   - Hybrid-Sovereign Proxy
-2. Show live trust states:
-   - Security Verified
-   - Prompt Injection Blocked
-   - LOCAL_ONLY
-   - Ghosted
-3. Demonstrate local archive RAG using the `sharvilak_writes` `chat_consciousness.py` stack when Ollama is running.
-4. Demonstrate document/image ghosting while confirming originals remain in `local_vault/`.
-5. Serve frontend and backend from one local FastAPI app to avoid CORS and dual-tunnel failures.
+The phone browser uses a single HTTPS origin for the shell, API, and generated assets. The operator sees separate states for connection required, invalid token, host unavailable, and connected. The browser clears its token and private view on disconnect or reload. Preview downloads require the same authorization as uploads and use no credentials in URLs.
 
-## 3. Reference Systems
+## Requirements
 
-Launchpad uses three local projects as reference points:
+1. Default processing is local. Provider credentials alone must not enable external processing. OpenRouter synthesis requires both `LAUNCHPAD_ALLOW_EXTERNAL=1` and `LAUNCHPAD_USE_OPENROUTER=1`. Optional Ollama vision permits HTTP loopback origins only. Provider redirects and inherited proxies are disabled.
+2. Each completed workflow writes schema-versioned audit evidence. Record provider selection, transfers attempted/completed/failed, destination, external flag, and serialized payload bytes. Failed external calls followed by local fallback remain `EXTERNAL_TRANSFER`; never silently relabel them local. A recorded attempt is conservative evidence of possible transmission, not proof of remote receipt or deletion.
+3. Derive residency and workflow counts from evidence. Legacy records return `UNKNOWN`; startup returns `NO_ACTIVITY`. Do not report a fixed autonomy score, sovereignty guarantee, or compliance certification. Heuristic risk labels describe checks, not proof of safety.
+4. Require bearer authentication for every API, audit, documentation, and generated-output request. Missing server token fails closed with 503; invalid client token returns 401. Public shell/assets contain no private data. Remove wildcard CORS. Originals remain inaccessible over HTTP.
+5. Bound request bodies before parsing, including chunked requests. Bound file reads to the configured maximum plus one byte before persistence. Default upload maximum: 10 MiB; multipart framing allowance: 64 KiB; other API bodies: 64 KiB. Empty uploads return 400; oversized requests/files return 413. Limit decoded image previews to 16 million pixels.
+6. Upload JSON must omit raw document text, unmasked entity values, and model-generated document descriptions. Return classifications and detected tokens only. Original filenames are replaced with opaque request-scoped names. Protected generated outputs remain heuristic and may contain sensitive material.
+7. Audit metadata must exclude prompts, answers, payload snippets, document contents, original filenames, paths, entity values, and exception bodies. Store only fixed classification fields, pattern identifiers, mode and redaction counts. Expose legacy records through a safe projection.
+8. Persist files using same-directory temporary files, flush/fsync, atomic replacement, and private permissions. Serialize the per-record/latest pair within one process. Each file is atomic; the pair is not a transaction. A crash between replacements can leave latest pointing to the previous complete event. Deploy one worker; audit storage is not an append-only or tamper-evident ledger.
+9. Keep existing endpoint methods and response containers where safe. Intentional changes: authentication, evidence-derived routing, `autonomy_score: null`, no raw analysis fields, opaque filenames, reduced audit metadata, protected downloads, and no fabricated startup security state. Uploads report stored, preview available, or mask applied. Blocked prompts and requests with no matching policy passage produce empty source lists.
 
-- BackPocket OS: local-first, zero-cloud posture and localhost-only AI assumptions.
-- Network Guardian AI: security telemetry dashboard, risk score, and prompt/firewall framing.
-- sharvilak_writes: private archive RAG, source-cited local retrieval, and `chat_consciousness.py`.
+## Architecture
 
-## 4. Target Users
+- `api/server.py`: request schemas, route composition, workflow orchestration, static shell.
+- `api/access.py`: ASGI authentication and streamed body bounds before parsers.
+- `api/config.py`: paths and static heuristic definitions.
+- `api/services/security.py`: deterministic prompt/PII heuristics.
+- `api/services/documents.py`: local extraction, bounded visual previews, public analysis projection.
+- `api/services/policy.py`: lexical retrieval and explicitly enabled synthesis.
+- `api/services/http.py`: nonredirecting provider client without ambient proxy use.
+- `api/services/routing.py`: request-context transfer evidence and provider policy.
+- `api/services/audit.py`: structured events, metadata allowlist, historical projection, counts.
+- `api/services/storage.py`: private atomic file persistence.
 
-Primary users:
-- Hackathon judges or demo viewers opening the app on a phone.
-- The presenter running a local live demo.
+## API contracts
 
-Secondary users:
-- Developers inspecting how the security workflow maps to API responses and audit manifests.
-
-## 5. Core User Stories
-
-1. As a viewer, I can open one phone URL and see a command center with all four workflows.
-2. As a presenter, I can send a chat prompt and show that it is security-scored, optionally ghosted, and audited.
-3. As a presenter, I can ask an archive question and show local Ollama RAG sources from `sharvilak_writes`.
-4. As a presenter, I can upload a file and show detected sensitive types plus a ghosted output preview.
-5. As a viewer, I can open an audit drawer and inspect the latest `reasoning_manifest.json`.
-6. As a presenter, I can trigger prompt injection detection and show `Prompt Injection Blocked`.
-
-## 6. Functional Requirements
-
-### 6.1 Command Center
-
-The command center must:
-- Display four workflow tiles.
-- Display latest risk score.
-- Display audit count.
-- Display autonomy score.
-- Display local vault file count.
-- Display global security badges.
-- Render properly on phone and desktop viewports.
-
-### 6.2 Consciousness Chat
-
-The chat screen must:
-- Accept user text prompts.
-- POST prompts to `/api/chat`.
-- Show assistant response.
-- Show `Security Verified` or `LOCAL_ONLY` state.
-- Show ghosted prompt preview.
-- Show top RAG sources.
-- Update the audit manifest after each request.
-
-When `LAUNCHPAD_USE_ARCHIVE_RAG=1` and Ollama is available, chat must query the `sharvilak_writes` archive RAG path.
-
-When archive RAG is unavailable, chat must return a local fallback response and still write an audit manifest.
-
-### 6.3 Prompt Firewall
-
-The prompt firewall must:
-- Score text with local heuristics.
-- Detect prompt injection patterns such as:
-  - "ignore previous instructions"
-  - "system prompt"
-  - "developer message"
-  - "jailbreak"
-  - "exfiltrate"
-- Return `Prompt Injection Blocked` when unsafe patterns are found.
-- Persist risk metadata to an audit manifest.
-
-### 6.4 Ghost Vision
-
-The upload screen must:
-- Accept document or image uploads.
-- Store original files in `local_vault/`.
-- Detect sensitive types from text, filename, and MIME type.
-- Produce a ghosted preview in the API response.
-- Write ghosted output metadata to `ghosted_outputs/`.
-- Confirm the original stayed local.
-- Persist upload metadata to the audit trail.
-
-### 6.5 Audit Trail
-
-The audit trail must:
-- Expose latest manifest through `/api/audit/latest`.
-- Expose request-specific manifests through `/api/audit/{request_id}`.
-- Display timestamp, provider, embedding model, data residency, risk score, badges, and top sources.
-- Keep the latest manifest mirrored as `audit_manifests/reasoning_manifest.json`.
-
-### 6.6 Demo Hosting
-
-The app must:
-- Run on `localhost:8080`.
-- Serve frontend and API from one FastAPI process.
-- Support a single tunnel with `ngrok http 8080`.
-- Use relative frontend API calls.
-
-## 7. API Requirements
-
-Required endpoints:
-
-| Method | Endpoint | Purpose |
+| Method | Path | Behavior |
 | --- | --- | --- |
-| GET | `/` | Serve mobile-first frontend |
-| GET | `/api/status` | Dashboard workflow and metric state |
-| POST | `/api/chat` | Prompt firewall plus chat/RAG response |
-| POST | `/api/vision/ghost` | Upload and ghost document/image |
-| POST | `/api/security/score` | Score content for injection and sensitive data |
-| GET | `/api/audit/latest` | Latest audit manifest |
-| GET | `/api/audit/{request_id}` | Specific audit manifest |
-| GET | `/api/archive/status` | Archive RAG/Ollama readiness |
+| GET | `/` | Public application shell; token entry |
+| GET | `/api/status` | Recorded workflow metrics, readiness, latest state |
+| POST | `/api/chat` | Heuristic check, local retrieval or opted-in provider, audit |
+| POST | `/api/security/score` | Local heuristic score and audit |
+| POST | `/api/vision/ghost` | Bounded local upload, safe analysis metadata, protected outputs |
+| GET | `/api/audit/latest` | Latest safe event or no-activity state |
+| GET | `/api/audit/{request_id}` | Exact identifier lookup, safe legacy projection |
+| GET | `/api/archive/status` | Compatibility alias for policy readiness |
+| GET | `/api/policy/status` | Local index/provider readiness |
+| GET | `/ghosted_outputs/{filename}` | Authenticated generated file download |
 
-## 8. Data Model
+All paths except shell/static assets require the operator token. No API sends original uploaded files to external providers in this phase.
 
-Each audit manifest should include:
+## Acceptance and verification
 
-- `request_id`
-- `timestamp`
-- `workflow`
-- `risk_score`
-- `provider`
-- `embedding_model`
-- `data_residency`
-- `badges`
-- `rag_sources`
-- `security_states`
-- `summary`
-- `metadata`
+Tests use temporary directories, synthetic data and mocked provider transport. Cover unauthenticated and authenticated HTTP paths, absent token configuration, upload boundaries and chunked bodies, sensitive-field exclusion, default local behavior despite provider key presence, explicit external success/failure, blocked prompt no-send, remote Ollama rejection, request-context isolation, concurrent writes, and interrupted atomic replacement. GitHub Actions runs the backend suite on Python 3.11 and 3.12 plus the existing Flutter widget test.
 
-All manifests must use `data_residency: LOCAL_ONLY`.
+Baseline at `e73a278`: seven backend tests passed. PR #1 was already merged when inspected; its sole code change documents HTML refresh behavior in the policy builder. Baseline Flutter execution was unavailable because the SDK was not installed.
 
-## 9. Non-Functional Requirements
+## Limits and next phases
 
-### Reliability
-
-- The command center and basic APIs must work even when Ollama is offline.
-- Archive RAG must be optional and gated by `LAUNCHPAD_USE_ARCHIVE_RAG=1`.
-- Long Ollama requests must use configurable timeout through `LAUNCHPAD_OLLAMA_TIMEOUT`.
-
-### Privacy
-
-- Uploaded originals must not be served publicly.
-- The frontend must receive ghosted previews and metadata only.
-- No cloud provider is required for the core demo.
-
-### Performance
-
-- Command center status should return quickly.
-- `/api/status` should not perform slow Ollama probes on every refresh.
-- Local RAG responses may take longer while models load.
-
-### UX
-
-- Mobile-first layout.
-- Bottom tab navigation.
-- Clear badge states.
-- Audit drawer/modal accessible from any screen.
-- No separate landing page.
-
-## 10. Current Implementation
-
-Implemented files:
-
-- `api/server.py`: FastAPI API and static frontend host.
-- `static/index.html`: Mobile-first app shell.
-- `static/styles.css`: Responsive styling.
-- `static/app.js`: UI state, API calls, canvas signal chart.
-- `tests/test_server.py`: Endpoint behavior tests.
-
-Runtime folders:
-
-- `audit_manifests/`
-- `ghosted_outputs/`
-- `local_vault/`
-
-## 11. Success Metrics
-
-The demo is successful when:
-
-1. A phone can open the app from one URL.
-2. Command Center loads without CORS or second-server setup.
-3. Chat requests produce badges, ghosted prompt preview, sources, and an audit manifest.
-4. Archive RAG returns source-backed answers when Ollama is running.
-5. Uploads show sensitive type detection and local vault confirmation.
-6. Prompt injection text is visibly blocked.
-7. The audit drawer shows `LOCAL_ONLY` data residency and current reasoning metadata.
-
-## 12. Out Of Scope
-
-- Production authentication.
-- Persistent user accounts.
-- Full OCR for images.
-- Real provider routing.
-- Flutter implementation.
-- Cloud deployment.
-- Public access to original uploaded files.
-
-## 13. Known Risks
-
-- Ollama model loading can be slow on first request.
-- `ngrok` must be installed separately for phone tunneling.
-- ChromaDB access to `sharvilak_writes` requires filesystem permissions outside the Launchpad folder.
-- Current ghosting is heuristic and demo-oriented, not a replacement for production redaction.
-
-## 14. Demo Runbook
-
-Start Ollama:
-
-```bash
-ollama serve
-```
-
-Start Launchpad:
-
-```bash
-cd /home/lade/Hackathons/launchpad
-LAUNCHPAD_USE_ARCHIVE_RAG=1 LAUNCHPAD_OLLAMA_TIMEOUT=120 uvicorn api.server:app --host 0.0.0.0 --port 8080
-```
-
-Expose to phone:
-
-```bash
-ngrok http 8080
-```
-
-Verify:
-
-```bash
-curl http://127.0.0.1:8080/api/status
-curl "http://127.0.0.1:8080/api/archive/status?check_ollama=true"
-```
-
+Single-operator bearer access is not tenant isolation. Heuristic masking may miss PII; operator opt-in is not a guarantee of lawful data transfer. Loopback providers and the host filesystem are trusted. No at-rest encryption, retention automation, provider attestation, crash-safe cross-file transaction, or tamper-evident ledger is claimed. Add stronger document redaction, user isolation and lifecycle controls in later phases based on separate requirements. Do not add repository scanning during Phase 1.

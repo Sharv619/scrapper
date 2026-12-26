@@ -11,3 +11,6 @@ local_vault/*
 !local_vault/.gitkeep
 .env
 policy_index/
+
+.venv/
+.launchpad/

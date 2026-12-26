@@ -609,3 +609,49 @@ pre {
     border-top: 1px solid var(--line);
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+
+.connection-panel {
+  margin: 12px 0;
+}
+
+.connection-panel p {
+  margin: 10px 0 0;
+}
+
+.connection-input {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.connection-input input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#disconnect-api {
+  margin-top: 8px;
+}
+
+#preview-image {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  margin: 0 auto 12px;
+  object-fit: contain;
+}
+
+.preview-download {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--teal);
+  font-weight: 700;
+}

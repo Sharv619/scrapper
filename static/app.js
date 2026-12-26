@@ -1,7 +1,7 @@
 const state = {
   activeScreen: "command",
-  latestAuditId: "latest",
-  latestAudit: null,
+  session: null,
+  previewUrl: null,
   status: null,
 };
 
@@ -22,13 +22,36 @@ const workflowIcon = {
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-async function api(path, options = {}) {
-  const response = await fetch(path, options);
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(text || response.statusText);
+class ApiError extends Error {
+  constructor(status) {
+    super(`Request failed (HTTP ${status}).`);
+    this.status = status;
   }
-  return response.json();
+}
+
+async function protectedFetch(path, options = {}, session = state.session) {
+  const url = new URL(path, window.location.origin);
+  if (url.origin !== window.location.origin || url.username || url.password) {
+    throw new Error("Launchpad requests must use the same origin.");
+  }
+  if (!session) throw new Error("Connect to Launchpad first.");
+  const headers = new Headers(options.headers);
+  headers.set("Authorization", `Bearer ${session.token}`);
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options, headers, redirect: "error", cache: "no-store", signal: session.controller.signal,
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new Error("Could not reach the Launchpad host.");
+  }
+  if (!response.ok) throw new ApiError(response.status);
+  return response;
+}
+
+async function api(path, options, session) {
+  return (await protectedFetch(path, options, session)).json();
 }
 
 function escapeHtml(value) {
@@ -54,13 +77,16 @@ function chipHtml(label) {
 }
 
 function renderSources(container, sources = []) {
+  if (!sources.length) {
+    container.textContent = "No sources used.";
+    return;
+  }
   container.innerHTML = sources
-    .slice(0, 3)
     .map(
       (source) => `
         <article class="source-item">
           <strong>${escapeHtml(source.title)}</strong>
-          <span>${escapeHtml(source.uri)} | ${(Number(source.relevance) * 100).toFixed(0)}%</span>
+          <span>${escapeHtml(source.uri || "")}</span>
         </article>
       `
     )
@@ -70,27 +96,15 @@ function renderSources(container, sources = []) {
 function renderDocumentAnalysis(analysis = {}) {
   const container = $("#document-analysis");
   const entities = analysis.extracted_entities || [];
-  const suggestions = analysis.suggestions || [];
-  const visual = analysis.visual_elements || [];
   container.innerHTML = `
     <div class="analysis-kv">
       <span>Type</span><strong>${escapeHtml(analysis.document_type || "unknown")}</strong>
-      <span>Confidence</span><strong>${Math.round(Number(analysis.type_confidence || 0) * 100)}%</strong>
-      <span>Vision</span><strong>${escapeHtml(analysis.vision_description || "local heuristic")}</strong>
     </div>
     <div class="analysis-block">
-      <span class="metric-label">Extracted Entities</span>
+      <span class="metric-label">Detected fields</span>
       ${entities.length ? entities.map((entity) => `
-        <p><strong>${escapeHtml(entity.field_name)}</strong>: ${escapeHtml(entity.value)} ${entity.pii ? "<em>ghosted</em>" : ""}</p>
-      `).join("") : "<p>No structured entities found.</p>"}
-    </div>
-    <div class="analysis-block">
-      <span class="metric-label">Suggestions</span>
-      ${suggestions.map((item) => `<p>${escapeHtml(item)}</p>`).join("") || "<p>Review document locally.</p>"}
-    </div>
-    <div class="analysis-block">
-      <span class="metric-label">Visual Elements</span>
-      ${visual.map((item) => `<p>${escapeHtml(item.label || "element")} ${Math.round(Number(item.confidence || 0) * 100)}%</p>`).join("") || "<p>No visual elements detected.</p>"}
+        <p>${escapeHtml(entity.field_name)}${entity.pii ? " <em>Sensitive</em>" : ""}</p>
+      `).join("") : "<p>No structured fields detected.</p>"}
     </div>
   `;
 }
@@ -99,8 +113,8 @@ function renderStatus(status) {
   state.status = status;
   const metrics = status.system_metrics || {};
   $("#audit-count").textContent = status.audit_count;
-  $("#risk-score").textContent = status.latest_risk_score;
-  $("#autonomy-score").textContent = `${metrics.autonomy_score ?? 100}%`;
+  $("#risk-score").textContent = status.latest_risk_score ?? "—";
+  $("#external-workflows").textContent = metrics.cloud_decisions ?? 0;
   $("#vault-files").textContent = metrics.vault_files ?? 0;
   $("#global-badges").innerHTML = (status.badges || [])
     .map((badge) => pillHtml(badge.label, badge.tone))
@@ -121,12 +135,9 @@ function renderStatus(status) {
 }
 
 function renderAudit(audit) {
-  state.latestAudit = audit;
-  state.latestAuditId = audit.request_id || "latest";
-
   $("#audit-timestamp").textContent = audit.timestamp || "--";
   $("#audit-embedding").textContent = audit.embedding_model || "--";
-  $("#audit-residency").textContent = audit.data_residency || "LOCAL_ONLY";
+  $("#audit-residency").textContent = audit.data_residency || "UNKNOWN";
   $("#audit-provider").textContent = audit.provider || "--";
   renderSources($("#audit-sources"), audit.rag_sources || []);
 
@@ -163,13 +174,9 @@ function setBusy(button, busy) {
   button.textContent = busy ? "Working" : button.dataset.originalText;
 }
 
-async function refreshStatus() {
-  renderStatus(await api("/api/status"));
-}
-
-async function refreshAudit(id = "latest") {
-  const audit = await api(`/api/audit/${encodeURIComponent(id)}`);
-  renderAudit(audit);
+async function refreshStatus(session) {
+  const status = await api("/api/status", {}, session);
+  if (state.session === session) renderStatus(status);
 }
 
 async function handleChat(event) {
@@ -178,7 +185,8 @@ async function handleChat(event) {
   const button = form.querySelector("button");
   const input = $("#chat-input");
   const message = input.value.trim();
-  if (!message) return;
+  const session = state.session;
+  if (!message || !session) return;
 
   addMessage("user", message);
   input.value = "";
@@ -189,51 +197,184 @@ async function handleChat(event) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
-    });
+    }, session);
+    if (state.session !== session) return;
     addMessage("system", result.answer);
-    $("#archive-mode").textContent = result.policy_available ? "Policy RAG" : "LOCAL_ONLY";
-    $("#archive-mode").className = `state-pill ${result.policy_available ? "state-local" : "state-verified"}`;
+    const label = result.blocked ? "Prompt Injection Blocked" : ({
+      policy_openrouter_rag: "External policy synthesis",
+      policy_lexical_rag: "Local policy retrieval",
+      policy_no_match: "No policy match",
+      guarded_fallback: "Policy index unavailable",
+    })[result.chat_mode] || "Processed";
+    $("#chat-mode").textContent = label;
+    $("#chat-mode").className = `state-pill ${result.blocked ? "state-blocked" : "state-local"}`;
     $("#ghosted-prompt").textContent = result.ghosted_prompt_preview || "No sensitive prompt tokens detected.";
     renderSources($("#rag-sources"), result.rag_sources || []);
     renderAudit(result.audit);
-    await refreshStatus();
+    await refreshStatus(session);
   } catch (error) {
-    addMessage("system", `Request failed: ${error.message}`);
+    if (state.session === session) addMessage("system", error.message);
   } finally {
-    setBusy(button, false);
+    if (state.session === session) setBusy(button, false);
   }
+}
+
+function clearPreview() {
+  if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+  state.previewUrl = null;
+  $("#preview-image").removeAttribute("src");
+  $("#preview-image").hidden = true;
+  $("#preview-download").removeAttribute("href");
+  $("#preview-media").hidden = true;
+  $("#preview-error").hidden = true;
+  $("#preview-error").textContent = "";
+}
+
+async function showPreview(result, session) {
+  const path = result.redacted_image_url || result.ghosted_output_path;
+  if (!path) return;
+  // Only accept a generated file path. The token never enters the image or download URL.
+  if (!/^\/ghosted_outputs\/[A-Za-z0-9_.-]+$/.test(path)) {
+    throw new Error("The host returned an invalid preview path.");
+  }
+  const response = await protectedFetch(path, {}, session);
+  const blob = await response.blob();
+  if (state.session !== session) return;
+  const expectedType = result.redacted_image_url ? "image/png" : "text/plain";
+  if (blob.type.split(";")[0] !== expectedType) {
+    throw new Error("The host returned an unexpected preview format.");
+  }
+  state.previewUrl = URL.createObjectURL(blob);
+  const link = $("#preview-download");
+  link.href = state.previewUrl;
+  link.download = result.redacted_image_url ? "launchpad-preview.png" : "launchpad-preview.txt";
+  if (result.redacted_image_url) {
+    $("#preview-image").src = state.previewUrl;
+    $("#preview-image").hidden = false;
+  }
+  $("#preview-media").hidden = false;
 }
 
 async function handleUpload(event) {
   event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector("button");
+  const button = event.currentTarget.querySelector("button");
   const fileInput = $("#file-input");
-  if (!fileInput.files.length) return;
-
+  const session = state.session;
+  if (!fileInput.files.length || !session) return;
+  clearPreview();
+  $("#upload-state").textContent = "Processing";
+  $("#sensitive-types").replaceChildren();
+  $("#document-analysis").textContent = "";
+  $("#vault-confirmation").textContent = "";
+  $("#ghosted-output").textContent = "";
   const body = new FormData();
   body.append("file", fileInput.files[0]);
   setBusy(button, true);
 
   try {
-    const result = await api("/api/vision/ghost", {
-      method: "POST",
-      body,
-    });
+    const result = await api("/api/vision/ghost", {method: "POST", body}, session);
+    if (state.session !== session) return;
+    $("#upload-state").textContent = ({
+      masked: "Mask applied", preview: "Preview available", stored: "Stored",
+    })[result.preview_status] || "Processed";
     $("#sensitive-types").innerHTML = result.detected_sensitive_types.map(chipHtml).join("");
     renderDocumentAnalysis(result.document_analysis || {});
     $("#ghosted-output").textContent = result.ghosted_output_preview;
     $("#vault-confirmation").textContent = result.vault_confirmation;
     renderAudit(result.audit);
-    await refreshStatus();
+    try {
+      await showPreview(result, session);
+    } catch (error) {
+      if (state.session !== session) return;
+      $("#preview-error").textContent = `Preview unavailable. ${error.message}`;
+      $("#preview-error").hidden = false;
+    }
+    await refreshStatus(session);
   } catch (error) {
-    $("#ghosted-output").textContent = `Upload failed: ${error.message}`;
+    if (state.session === session) {
+      $("#upload-state").textContent = "Request failed";
+      $("#ghosted-output").textContent = error.status === 413 ? "The selected file exceeds the upload limit." : error.message;
+    }
   } finally {
-    setBusy(button, false);
+    if (state.session === session) setBusy(button, false);
+  }
+}
+
+function disconnect(message = "Enter the operator token to connect.") {
+  state.session?.controller.abort();
+  state.session = null;
+  state.status = null;
+  clearPreview();
+  $("#private-workspace").hidden = true;
+  $(".tabbar").hidden = true;
+  $("#open-audit").hidden = true;
+  $("#disconnect-api").hidden = true;
+  $("#connection-form").hidden = false;
+  $("#connection-status").textContent = message;
+  $("#api-token").value = "";
+  $("#audit-drawer").classList.remove("is-open");
+  $("#audit-drawer").setAttribute("aria-hidden", "true");
+  for (const id of ["chat-log", "workflow-grid", "global-badges", "sensitive-types", "document-analysis", "rag-sources"]) {
+    $(`#${id}`).replaceChildren();
+  }
+  $("#chat-form").reset();
+  $("#upload-form").reset();
+  $("#file-label").textContent = "Choose document or image";
+  $("#ghosted-prompt").textContent = "No prompt yet.";
+  $("#ghosted-output").textContent = "No file processed yet.";
+  $("#vault-confirmation").textContent = "No original file stored yet.";
+  $("#chat-mode").textContent = "No activity";
+  $("#chat-mode").className = "state-pill state-local";
+  $("#upload-state").textContent = "No activity";
+  renderAudit({data_residency: "NO_ACTIVITY"});
+  for (const id of ["connect-api", "chat-form", "upload-form"]) {
+    setBusy(id === "connect-api" ? $(`#${id}`) : $(`#${id} button`), false);
+  }
+  setScreen("command");
+}
+
+async function connect(event) {
+  event.preventDefault();
+  const input = $("#api-token");
+  const token = input.value.trim();
+  if (!token) return;
+  disconnect("Connecting to Launchpad…");
+  const session = {token, controller: new AbortController()};
+  state.session = session;
+  setBusy($("#connect-api"), true);
+  const timer = setTimeout(() => session.controller.abort(), 6000);
+  try {
+    const status = await api("/api/status", {}, session);
+    const audit = await api("/api/audit/latest", {}, session);
+    if (state.session !== session) return;
+    renderStatus(status);
+    renderAudit(audit);
+    $("#private-workspace").hidden = false;
+    $(".tabbar").hidden = false;
+    $("#open-audit").hidden = false;
+    $("#disconnect-api").hidden = false;
+    $("#connection-form").hidden = true;
+    $("#connection-status").textContent = "Connected to Launchpad.";
+  } catch (error) {
+    if (state.session !== session) return;
+    const message = error.status === 401 ? "Incorrect operator token. Try again."
+      : error.status === 503 ? "The host has no operator token configured."
+      : error.name === "AbortError" ? "The Launchpad host did not respond."
+      : error.message;
+    disconnect(message);
+    input.focus();
+  } finally {
+    clearTimeout(timer);
+    if (state.session === session) setBusy($("#connect-api"), false);
   }
 }
 
 function bindUi() {
+  $("#connection-form").addEventListener("submit", connect);
+  $("#disconnect-api").addEventListener("click", () => {
+    disconnect();
+    $("#api-token").focus();
+  });
   $$(".tab-button").forEach((button) => {
     button.addEventListener("click", () => setScreen(button.dataset.screen));
   });
@@ -261,7 +402,7 @@ function drawSignal() {
   const ctx = canvas.getContext("2d");
   const width = canvas.width;
   const height = canvas.height;
-  const risk = Number(state.status?.latest_risk_score || 8);
+  const risk = state.status?.latest_risk_score ?? null;
   const t = performance.now() / 900;
 
   ctx.clearRect(0, 0, width, height);
@@ -290,7 +431,7 @@ function drawSignal() {
   ctx.beginPath();
   for (let x = 0; x < width; x += 8) {
     const progress = x / width;
-    const wave = Math.sin(progress * 10 + t) * 16 + Math.sin(progress * 27 - t) * 6;
+    const wave = risk === null ? 0 : Math.sin(progress * 10 + t) * 16 + Math.sin(progress * 27 - t) * 6;
     const y = height * 0.55 - wave - risk * 0.35;
     if (x === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
@@ -301,18 +442,11 @@ function drawSignal() {
   ctx.font = "700 18px system-ui, sans-serif";
   ctx.fillText("Security Signal", 22, 36);
   ctx.font = "800 54px system-ui, sans-serif";
-  ctx.fillText(String(risk), 22, 100);
+  ctx.fillText(risk === null ? "—" : String(risk), 22, 100);
 
   requestAnimationFrame(drawSignal);
 }
 
-async function boot() {
-  bindUi();
-  drawSignal();
-  await refreshStatus();
-  await refreshAudit("latest");
-}
-
-boot().catch((error) => {
-  $("#workflow-grid").innerHTML = `<article class="mini-panel workflow-card"><h2>Server Offline</h2><p>${escapeHtml(error.message)}</p></article>`;
-});
+bindUi();
+disconnect();
+drawSignal();

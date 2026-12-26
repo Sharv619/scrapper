@@ -160,7 +160,7 @@ class CommandScreen extends StatelessWidget {
     return RefreshableList(
       children: [
         HeroPanel(
-          riskScore: status?['latest_risk_score'] ?? 0,
+          riskScore: status?['latest_risk_score'] ?? '—',
           auditCount: status?['audit_count'] ?? 0,
           vaultFiles: metrics['vault_files'] ?? 0,
           policyDocs: metrics['indexed_policy_documents'] ?? 0,
@@ -203,9 +203,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController(
     text: 'What Australian AI privacy and guardrail steps apply before sending PII to an AI model?',
   );
-  final List<ChatMessage> _messages = [
-    ChatMessage(false, 'Policy RAG ready. PII is ghosted before routing.'),
-  ];
+  final List<ChatMessage> _messages = [];
   bool _sending = false;
   Map<String, dynamic>? _lastResult;
 
@@ -247,8 +245,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      KeyValue('Risk', '${_lastResult?['risk_level'] ?? 'low'}'),
-                      KeyValue('Route', '${route['destination'] ?? 'policy_rag'}'),
+                      KeyValue('Risk', '${_lastResult?['risk_level'] ?? '—'}'),
+                      KeyValue('Route', '${route['destination'] ?? '—'}'),
                       KeyValue('Ghosted prompt', '${_lastResult?['ghosted_prompt_preview'] ?? ''}'),
                     ],
                   ),
@@ -300,6 +298,7 @@ class GhostScreen extends StatefulWidget {
 class _GhostScreenState extends State<GhostScreen> {
   bool _working = false;
   Map<String, dynamic>? _result;
+  Future<http.Response>? _image;
   String? _error;
 
   Future<void> _pickAndUpload() async {
@@ -314,10 +313,15 @@ class _GhostScreenState extends State<GhostScreen> {
       final bytes = file.bytes;
       if (bytes == null) throw Exception('Could not read selected file bytes');
       final result = await widget.api.ghostFile(file.name, bytes);
-      setState(() => _result = result);
+      if (!mounted) return;
+      final path = result['redacted_image_url'];
+      setState(() {
+        _result = result;
+        _image = path is String && path.isNotEmpty ? widget.api.getPreview(path) : null;
+      });
       widget.onAudit(mapOf(result['audit']));
     } catch (error) {
-      setState(() => _error = '$error');
+      if (mounted) setState(() => _error = '$error');
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -328,9 +332,13 @@ class _GhostScreenState extends State<GhostScreen> {
     final result = _result;
     final analysis = mapOf(result?['document_analysis']);
     final entities = listOfMaps(analysis['extracted_entities']);
-    final suggestions = listOf(analysis['suggestions']);
     final route = mapOf(result?['routing_decision']);
-    final redactedImageUrl = '${result?['redacted_image_url'] ?? ''}';
+    final previewState = switch (result?['preview_status']) {
+      'masked' => 'Mask applied',
+      'preview' => 'Preview available',
+      'stored' => 'Stored',
+      _ => 'Processed',
+    };
 
     return RefreshableList(
       children: [
@@ -349,34 +357,33 @@ class _GhostScreenState extends State<GhostScreen> {
                 KeyValue('Risk', '${result['risk_level']}'),
                 KeyValue('Route', '${route['destination']}'),
                 KeyValue('Vault', '${result['vault_confirmation']}'),
+                KeyValue('Preview status', previewState),
                 if ('${result['redaction_summary'] ?? ''}'.isNotEmpty)
                   KeyValue('Redaction', '${result['redaction_summary']}'),
               ],
             ),
           ),
-          const SectionTitle('BackPocket-Style Vision Analysis'),
+          const SectionTitle('Document Analysis'),
           InfoCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 KeyValue('Document type', '${analysis['document_type'] ?? 'unknown'}'),
-                KeyValue('Confidence', '${((analysis['type_confidence'] ?? 0) * 100).round()}%'),
-                KeyValue('Processor', '${analysis['processor_reference'] ?? 'local'}'),
                 const SizedBox(height: 8),
-                Text('Entities', style: Theme.of(context).textTheme.titleSmall),
-                if (entities.isEmpty) const Text('No structured entities extracted.'),
-                ...entities.map((entity) => Text('${entity['field_name']}: ${entity['value']} ${entity['pii'] == true ? '(ghosted)' : ''}')),
-                const SizedBox(height: 8),
-                Text('Suggestions', style: Theme.of(context).textTheme.titleSmall),
-                ...suggestions.map((item) => Text('- $item')),
+                Text('Detected fields', style: Theme.of(context).textTheme.titleSmall),
+                if (entities.isEmpty) const Text('No structured fields detected.'),
+                ...entities.map((entity) => Text(
+                  '${entity['field_name'] ?? 'Unknown field'}${entity['pii'] == true ? ' (sensitive)' : ''}',
+                )),
               ],
             ),
           ),
-          if (redactedImageUrl.isNotEmpty) ...[
-            const SectionTitle('Redacted Image'),
-            RedactedImagePreview(imageUrl: widget.api.assetUrl(redactedImageUrl)),
+          if (_image != null) ...[
+            const SectionTitle('Private Image Preview'),
+            const Text('Review the preview before sharing. Heuristic masking may miss sensitive content.'),
+            RedactedImagePreview(response: _image!),
           ],
-          const SectionTitle('Ghosted Preview'),
+          const SectionTitle('File Summary'),
           CodeBox('${result['ghosted_output_preview'] ?? ''}'),
         ],
       ],
@@ -404,7 +411,7 @@ class AuditScreen extends StatelessWidget {
             children: [
               KeyValue('Request', '${data['request_id']}'),
               KeyValue('Workflow', '${data['workflow']}'),
-              KeyValue('Risk score', '${data['risk_score']}'),
+              KeyValue('Risk score', '${data['risk_score'] ?? '—'}'),
               KeyValue('Provider', '${data['provider']}'),
               KeyValue('Data residency', '${data['data_residency']}'),
             ],
@@ -431,6 +438,7 @@ class ServerScreen extends StatefulWidget {
 
 class _ServerScreenState extends State<ServerScreen> {
   late final TextEditingController _controller;
+  final _tokenController = TextEditingController();
   String? _message;
   bool _testing = false;
 
@@ -440,6 +448,13 @@ class _ServerScreenState extends State<ServerScreen> {
     _controller = TextEditingController(text: widget.api.baseUrl);
   }
 
+  @override
+  void dispose() {
+    _controller.dispose();
+    _tokenController.dispose();
+    super.dispose();
+  }
+
   Future<void> _saveAndTest() async {
     setState(() {
       _testing = true;
@@ -447,6 +462,8 @@ class _ServerScreenState extends State<ServerScreen> {
     });
     try {
       await widget.api.setBaseUrl(_controller.text.trim());
+      widget.api.token = _tokenController.text;
+      _tokenController.clear();
       final status = await widget.api.getPolicyStatus(checkLlm: true);
       setState(() {
         _message = 'Connected. Policy docs: ${status['indexed_documents']}, chunks: ${status['indexed_chunks']}, OpenRouter: ${status['openrouter_ready']}';
@@ -469,7 +486,7 @@ class _ServerScreenState extends State<ServerScreen> {
             children: [
               Text('Server Configuration', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
-              const Text('Use your computer LAN IP, for example http://192.168.1.20:8080. Android emulator can use http://10.0.2.2:8080.'),
+              const Text('Use your Launchpad HTTPS address on a phone. Use HTTP for local development on loopback or the Android emulator host.'),
               const SizedBox(height: 14),
               TextField(
                 controller: _controller,
@@ -478,6 +495,14 @@ class _ServerScreenState extends State<ServerScreen> {
                   labelText: 'Launchpad API base URL',
                   border: OutlineInputBorder(),
                 ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _tokenController,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'API token (kept in memory)'),
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
@@ -499,10 +524,17 @@ class _ServerScreenState extends State<ServerScreen> {
 
 class LaunchpadApi {
   String baseUrl = 'http://127.0.0.1:8080';
+  String token = '';
+  Map<String, String> get authHeaders => {'Authorization': 'Bearer $token'};
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    baseUrl = prefs.getString('server_url') ?? _defaultBaseUrl();
+    final saved = prefs.getString('server_url');
+    try {
+      baseUrl = _serverOrigin(saved ?? _defaultBaseUrl());
+    } on FormatException {
+      baseUrl = 'http://127.0.0.1:8080';
+    }
   }
 
   String _defaultBaseUrl() {
@@ -513,14 +545,25 @@ class LaunchpadApi {
     return baseUrl;
   }
 
-  Future<void> setBaseUrl(String value) async {
-    final normalized = value.endsWith('/') ? value.substring(0, value.length - 1) : value;
-    if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
-      throw Exception('Server URL must start with http:// or https://');
+  String _serverOrigin(String value) {
+    final uri = Uri.tryParse(value);
+    if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+        (uri.path.isNotEmpty && uri.path != '/') || uri.hasQuery || uri.hasFragment) {
+      throw const FormatException('Enter a Launchpad server origin.');
     }
+    const localHosts = {'127.0.0.1', '::1', 'localhost', '10.0.2.2'};
+    if (uri.scheme != 'https' && !(uri.scheme == 'http' && localHosts.contains(uri.host))) {
+      throw const FormatException('Use HTTPS to connect to a remote Launchpad host.');
+    }
+    return uri.origin;
+  }
+
+  Future<void> setBaseUrl(String value) async {
+    final origin = _serverOrigin(value);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('server_url', normalized);
-    baseUrl = normalized;
+    await prefs.setString('server_url', origin);
+    if (origin != baseUrl) token = '';
+    baseUrl = origin;
   }
 
   Future<Map<String, dynamic>> getStatus() => _get('/api/status');
@@ -536,34 +579,44 @@ class LaunchpadApi {
   }
 
   Future<Map<String, dynamic>> ghostFile(String fileName, List<int> bytes) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/vision/ghost'));
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/api/vision/ghost'))
+      ..followRedirects = false;
+    request.headers.addAll(authHeaders);
     request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
     final streamed = await request.send().timeout(const Duration(seconds: 90));
     final response = await http.Response.fromStream(streamed);
     return _decode(response);
   }
 
-  String assetUrl(String path) {
-    final value = path.trim();
-    if (value.startsWith('http://') || value.startsWith('https://')) return value;
-    if (value.startsWith('/')) return '$baseUrl$value';
-    return '$baseUrl/$value';
+  Future<http.Response> getPreview(String path) async {
+    if (!RegExp(r'^/ghosted_outputs/[A-Za-z0-9_.-]+\.redacted\.png$').hasMatch(path)) {
+      throw const FormatException('Invalid preview path.');
+    }
+    return _request('GET', path).timeout(const Duration(seconds: 45));
+  }
+
+  Future<http.Response> _request(String method, String path, {Map<String, dynamic>? body}) async {
+    final client = http.Client();
+    try {
+      final request = http.Request(method, Uri.parse('$baseUrl$path'))
+        ..followRedirects = false
+        ..headers.addAll(authHeaders);
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(body);
+      }
+      return await http.Response.fromStream(await client.send(request));
+    } finally {
+      client.close();
+    }
   }
 
   Future<Map<String, dynamic>> _get(String path) async {
-    final response = await http.get(Uri.parse('$baseUrl$path')).timeout(const Duration(seconds: 45));
-    return _decode(response);
+    return _decode(await _request('GET', path).timeout(const Duration(seconds: 45)));
   }
 
   Future<Map<String, dynamic>> _postJson(String path, Map<String, dynamic> body) async {
-    final response = await http
-        .post(
-          Uri.parse('$baseUrl$path'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 90));
-    return _decode(response);
+    return _decode(await _request('POST', path, body: body).timeout(const Duration(seconds: 90)));
   }
 
   Map<String, dynamic> _decode(http.Response response) {
@@ -839,9 +892,9 @@ class CodeBox extends StatelessWidget {
 }
 
 class RedactedImagePreview extends StatelessWidget {
-  const RedactedImagePreview({required this.imageUrl, super.key});
+  const RedactedImagePreview({required this.response, super.key});
 
-  final String imageUrl;
+  final Future<http.Response> response;
 
   @override
   Widget build(BuildContext context) {
@@ -853,26 +906,21 @@ class RedactedImagePreview extends StatelessWidget {
           child: Container(
             width: double.infinity,
             color: const Color(0xff101816),
-            child: Image.network(
-              imageUrl,
-              fit: BoxFit.contain,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-                return const SizedBox(
-                  height: 220,
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return const SizedBox(
-                  height: 220,
-                  child: Center(
-                    child: Text(
-                      'Redacted image could not be loaded.',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                );
+            child: FutureBuilder<http.Response>(
+              future: response,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text('Protected preview unavailable.');
+                }
+                if (!snapshot.hasData) {
+                  return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
+                }
+                final response = snapshot.data!;
+                if (response.statusCode != 200 ||
+                    response.headers['content-type']?.split(';').first != 'image/png') {
+                  return const Text('Protected preview unavailable.');
+                }
+                return Image.memory(response.bodyBytes, fit: BoxFit.contain);
               },
             ),
           ),
@@ -917,9 +965,4 @@ Map<String, dynamic> mapOf(Object? value) {
 List<Map<String, dynamic>> listOfMaps(Object? value) {
   if (value is! List) return <Map<String, dynamic>>[];
   return value.map(mapOf).toList();
-}
-
-List<Object?> listOf(Object? value) {
-  if (value is List) return value;
-  return const [];
 }

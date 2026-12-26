@@ -1,55 +1,14 @@
-# Launchpad Flutter Phone Demo
+# Launchpad Flutter client
 
-Flutter frontend for the Launchpad sovereign AI demo. The app is designed to work like the BackPocket OS phone setup: run the FastAPI server on your laptop, then point the phone app at the laptop LAN URL.
+Start the FastAPI host and generate an operator token using the [Launchpad setup guide](../README.md). On a physical phone, use the same operator-managed HTTPS origin documented there.
 
-## Server Setup
-
-From the repo root:
-
-```bash
-uvicorn api.server:app --host 0.0.0.0 --port 8080
-```
-
-Find the laptop LAN IP:
-
-```bash
-hostname -I
-```
-
-In the app, open `Server` and set:
-
-```text
-http://<laptop-ip>:8080
-```
-
-Android emulator preset:
-
-```text
-http://10.0.2.2:8080
-```
-
-Flutter web served by the same FastAPI server:
-
-```text
-http://<laptop-ip>:8080/flutter/
-```
-
-## Run
+Open **Server**, enter the host origin and operator token, and select **Save and test**. The client remembers the origin and keeps the token in memory. Enter the token again after an app restart. For local development use `http://127.0.0.1:8080`, or `http://10.0.2.2:8080` for a server on the Android emulator's host. Remote origins require HTTPS.
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Build Flutter web for the single-server route:
+Build Flutter web for the optional same-origin route with `flutter build web --base-href /flutter/`. FastAPI mounts the build at `/flutter/` when it is present at startup.
 
-```bash
-flutter build web --base-href /flutter/
-```
-
-## Verify
-
-```bash
-flutter analyze
-flutter test
-```
+For a synthetic walkthrough, connect, ask a policy question, upload a sample PNG in Ghost, and inspect its protected preview and the corresponding Audit event. Run `flutter analyze` and `flutter test` for development checks.
