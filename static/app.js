@@ -2,6 +2,9 @@ const state = {
   activeScreen: "command",
   session: null,
   previewUrl: null,
+  previewUpload: null,
+  vaultBefore: null,
+  auditBefore: null,
   status: null,
 };
 
@@ -85,8 +88,8 @@ function renderSources(container, sources = []) {
     .map(
       (source) => `
         <article class="source-item">
-          <strong>${escapeHtml(source.title)}</strong>
-          <span>${escapeHtml(source.uri || "")}</span>
+          <strong>${escapeHtml(source.title || "Private archive passage")}</strong>
+          <span>${escapeHtml([source.uri, source.date, source.chunk_id].filter(Boolean).join(" · "))}</span>
         </article>
       `
     )
@@ -116,6 +119,7 @@ function renderStatus(status) {
   $("#risk-score").textContent = status.latest_risk_score ?? "—";
   $("#external-workflows").textContent = metrics.cloud_decisions ?? 0;
   $("#vault-files").textContent = metrics.vault_files ?? 0;
+  updateCorpus();
   $("#global-badges").innerHTML = (status.badges || [])
     .map((badge) => pillHtml(badge.label, badge.tone))
     .join("");
@@ -179,6 +183,41 @@ async function refreshStatus(session) {
   if (state.session === session) renderStatus(status);
 }
 
+function updateCorpus() {
+  const metrics = state.status?.system_metrics || {};
+  const archive = $("#chat-corpus").value === "archive";
+  $("#chat-input").placeholder = archive ? "Ask about your local archive" : "Ask an Australian AI policy question";
+  $("#corpus-status").textContent = archive
+    ? `Private Archive: ${metrics.archive_state || "disabled"}`
+    : `Public policy index: ${metrics.policy_index_state || "missing"}`;
+  $("#external-option").hidden = archive || !metrics.openrouter_ready;
+  if ($("#external-option").hidden) $("#allow-external").checked = false;
+}
+
+async function handleScore(event) {
+  event.preventDefault();
+  const session = state.session;
+  if (!session) return;
+  const content = $("#score-input").value.trim();
+  if (!content) return;
+  const button = event.currentTarget.querySelector("button");
+  setBusy(button, true);
+  try {
+    const result = await api("/api/security/score", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({content}),
+    }, session);
+    if (state.session !== session) return;
+    const details = [...result.injection_matches, ...result.detected_sensitive_types].join(" · ");
+    $("#score-result").textContent = `${result.verdict}. Risk ${result.risk_score}. ${details}`;
+    renderAudit(result.audit);
+    await refreshStatus(session);
+  } catch (error) {
+    if (state.session === session) $("#score-result").textContent = error.message;
+  } finally {
+    if (state.session === session) setBusy(button, false);
+  }
+}
+
 async function handleChat(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -188,6 +227,9 @@ async function handleChat(event) {
   const session = state.session;
   if (!message || !session) return;
 
+  const mode = $("#chat-corpus").value;
+  const allow_external = mode === "policy" && !$("#external-option").hidden && $("#allow-external").checked;
+  $("#allow-external").checked = false;
   addMessage("user", message);
   input.value = "";
   setBusy(button, true);
@@ -196,7 +238,7 @@ async function handleChat(event) {
     const result = await api("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({message, mode, allow_external}),
     }, session);
     if (state.session !== session) return;
     addMessage("system", result.answer);
@@ -204,6 +246,9 @@ async function handleChat(event) {
       policy_openrouter_rag: "External policy synthesis",
       policy_lexical_rag: "Local policy retrieval",
       policy_no_match: "No policy match",
+      archive_lexical: "Local archive retrieval",
+      archive_no_match: "No archive match",
+      archive_unavailable: "Archive unavailable",
       guarded_fallback: "Policy index unavailable",
     })[result.chat_mode] || "Processed";
     $("#chat-mode").textContent = label;
@@ -222,6 +267,7 @@ async function handleChat(event) {
 function clearPreview() {
   if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
   state.previewUrl = null;
+  state.previewUpload = null;
   $("#preview-image").removeAttribute("src");
   $("#preview-image").hidden = true;
   $("#preview-download").removeAttribute("href");
@@ -245,6 +291,7 @@ async function showPreview(result, session) {
     throw new Error("The host returned an unexpected preview format.");
   }
   state.previewUrl = URL.createObjectURL(blob);
+  state.previewUpload = result.request_id;
   const link = $("#preview-download");
   link.href = state.previewUrl;
   link.download = result.redacted_image_url ? "launchpad-preview.png" : "launchpad-preview.txt";
@@ -290,14 +337,79 @@ async function handleUpload(event) {
       $("#preview-error").hidden = false;
     }
     await refreshStatus(session);
+    await loadVault(session);
   } catch (error) {
     if (state.session === session) {
       $("#upload-state").textContent = "Request failed";
-      $("#ghosted-output").textContent = error.status === 413 ? "The selected file exceeds the upload limit." : error.message;
+      $("#ghosted-output").textContent = error.status === 413 ? "The selected file or image exceeds the size limit."
+        : error.status === 415 ? "Choose a valid UTF-8 text file, PNG, or JPEG." : error.message;
     }
   } finally {
     if (state.session === session) setBusy(button, false);
   }
+}
+
+async function loadVault(session, append = false) {
+  const query = append && state.vaultBefore ? `?before=${encodeURIComponent(state.vaultBefore)}` : "";
+  const result = await api(`/api/vault${query}`, {}, session);
+  if (state.session !== session) return;
+  const list = $("#vault-inventory");
+  if (!append) list.replaceChildren();
+  if (!append && !result.items.length) list.textContent = "No stored files.";
+  for (const item of result.items) {
+    const row = document.createElement("article");
+    row.className = "source-item vault-item";
+    const label = document.createElement("span");
+    label.textContent = `${item.request_id} · ${item.preview_count} previews`;
+    const button = document.createElement("button");
+    button.className = "primary-button";
+    button.textContent = "Delete";
+    button.addEventListener("click", async () => {
+      if (!window.confirm("Delete this original and its generated previews?")) return;
+      setBusy(button, true);
+      try {
+        const deleted = await api(`/api/vault/${encodeURIComponent(item.request_id)}`, {method: "DELETE"}, session);
+        if (state.session !== session) return;
+        if (state.previewUpload === item.request_id) {
+          clearPreview();
+          $("#ghosted-output").textContent = "Preview deleted.";
+          $("#vault-confirmation").textContent = "Original deleted.";
+        }
+        $("#vault-message").textContent = "Original and generated previews deleted.";
+        renderAudit(deleted.audit);
+        await loadVault(session);
+        await refreshStatus(session);
+      } catch (error) {
+        if (state.session === session) $("#vault-message").textContent = error.message;
+      } finally {
+        setBusy(button, false);
+      }
+    });
+    row.append(label, button);
+    list.append(row);
+  }
+  state.vaultBefore = result.next_before;
+  $("#vault-more").hidden = !state.vaultBefore;
+}
+
+async function loadHistory(session, append = false) {
+  const query = append && state.auditBefore ? `?before=${encodeURIComponent(state.auditBefore)}` : "";
+  const result = await api(`/api/audit/history${query}`, {}, session);
+  if (state.session !== session) return;
+  const list = $("#audit-history");
+  if (!append) list.replaceChildren();
+  if (!append && !result.items.length) list.textContent = "No events recorded.";
+  for (const item of result.items) {
+    const button = document.createElement("button");
+    button.className = "primary-button history-item";
+    const time = item.timestamp ? new Date(item.timestamp).toLocaleString() : "Date unavailable";
+    const outcome = item.event_type === "transfer.pending" ? "Possible external transfer" : item.data_residency;
+    button.textContent = `${item.workflow || "Legacy event"} · ${outcome} · ${time}`;
+    button.addEventListener("click", () => renderAudit(item));
+    list.append(button);
+  }
+  state.auditBefore = result.next_before;
+  $("#audit-more").hidden = !state.auditBefore;
 }
 
 function disconnect(message = "Enter the operator token to connect.") {
@@ -314,10 +426,17 @@ function disconnect(message = "Enter the operator token to connect.") {
   $("#api-token").value = "";
   $("#audit-drawer").classList.remove("is-open");
   $("#audit-drawer").setAttribute("aria-hidden", "true");
-  for (const id of ["chat-log", "workflow-grid", "global-badges", "sensitive-types", "document-analysis", "rag-sources"]) {
+  for (const id of ["chat-log", "workflow-grid", "global-badges", "sensitive-types", "document-analysis", "rag-sources", "vault-inventory", "audit-history", "vault-message", "history-message", "score-result"]) {
     $(`#${id}`).replaceChildren();
   }
   $("#chat-form").reset();
+  $("#score-form").reset();
+  setBusy($("#score-form button"), false);
+  $("#chat-corpus").value = "policy";
+  $("#allow-external").checked = false;
+  updateCorpus();
+  state.vaultBefore = state.auditBefore = null;
+  $("#vault-more").hidden = $("#audit-more").hidden = true;
   $("#upload-form").reset();
   $("#file-label").textContent = "Choose document or image";
   $("#ghosted-prompt").textContent = "No prompt yet.";
@@ -369,6 +488,16 @@ async function connect(event) {
   }
 }
 
+async function refreshList(load, message, append = false) {
+  const session = state.session;
+  if (!session) return;
+  try {
+    await load(session, append);
+  } catch (error) {
+    if (state.session === session) $(message).textContent = error.message;
+  }
+}
+
 function bindUi() {
   $("#connection-form").addEventListener("submit", connect);
   $("#disconnect-api").addEventListener("click", () => {
@@ -376,9 +505,18 @@ function bindUi() {
     $("#api-token").focus();
   });
   $$(".tab-button").forEach((button) => {
-    button.addEventListener("click", () => setScreen(button.dataset.screen));
+    button.addEventListener("click", () => {
+      const screen = button.dataset.screen;
+      setScreen(screen);
+      if (screen === "ghost") refreshList(loadVault, "#vault-message");
+      if (screen === "audit") refreshList(loadHistory, "#history-message");
+    });
   });
   $("#chat-form").addEventListener("submit", handleChat);
+  $("#score-form").addEventListener("submit", handleScore);
+  $("#chat-corpus").addEventListener("change", updateCorpus);
+  $("#vault-more").addEventListener("click", () => refreshList(loadVault, "#vault-message", true));
+  $("#audit-more").addEventListener("click", () => refreshList(loadHistory, "#history-message", true));
   $("#upload-form").addEventListener("submit", handleUpload);
   $("#file-input").addEventListener("change", (event) => {
     const file = event.currentTarget.files[0];

@@ -27,7 +27,7 @@ LATEST_MANIFEST = AUDIT_DIR / "reasoning_manifest.json"
 POLICY_SOURCES_DIR = BASE_DIR / "policy_sources"
 
 
-POLICY_INDEX_DIR = BASE_DIR / "policy_index"
+POLICY_INDEX_DIR = DATA_DIR / "policy_index"
 
 
 POLICY_INDEX_PATH = POLICY_INDEX_DIR / "chunks.json"

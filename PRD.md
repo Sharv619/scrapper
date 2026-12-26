@@ -1,5 +1,7 @@
 # Launchpad PRD — Phase 1
 
+See the [Phase 2 PRD](docs/phase-2-prd.md) and [release checklist](docs/release-readiness.md) for the current release scope.
+
 ## Objective and scope
 
 Evolve the demo into a local-first application and AI security platform. Phase 1 establishes truthful routing evidence, private data handling, modular services, and repeatable tests. Repository scanning, agents performing autonomous remediation, multi-tenant accounts, cloud hosting, and new cloud dependencies are excluded.

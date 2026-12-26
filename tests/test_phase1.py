@@ -111,7 +111,7 @@ def test_external_success_and_failure_are_recorded(monkeypatch, failure):
             raise OSError('synthetic secret in provider error')
         return BytesIO(json.dumps({'choices': [{'message': {'content': 'Synthetic answer'}}]}).encode())
     monkeypatch.setattr(policy, 'provider_open', fake_open)
-    result = run(server.chat(server.ChatRequest(message='privacy synthetic@example.invalid')))
+    result = run(server.chat(server.ChatRequest(message='privacy synthetic@example.invalid', allow_external=True)))
     manifest = result['audit']
     assert manifest['data_residency'] == 'EXTERNAL_TRANSFER'
     assert manifest['security_states']['LOCAL_ONLY'] is False
@@ -201,7 +201,7 @@ def test_status_reports_no_activity_then_actual_upload_outcome():
     assert all(tile['status'] == 'No activity' for tile in before['workflows'])
 
     uploaded = run(request('POST', '/api/vision/ghost', headers=TOKEN,
-                           files={'file': ('empty-preview.png', b'invalid image', 'image/png')})).json()
+                           files={'file': ('empty-preview.txt', b' ', 'text/plain')})).json()
     assert uploaded['preview_status'] == 'stored'
     assert uploaded['ghosted_output_path'] == uploaded['redacted_image_url'] == ''
     assert uploaded['audit']['security_states']['Ghosted'] is False

@@ -1,21 +1,33 @@
 from __future__ import annotations
+from contextlib import asynccontextmanager
+from io import BytesIO
 import json
 import os
 import re
 from pathlib import Path
-from typing import Any
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from threading import Lock
+from typing import Any, Literal
+from fastapi.concurrency import run_in_threadpool
+from PIL import Image
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 from api.config import (AUDIT_DIR, FLUTTER_WEB_DIR, FRONTEND_DIR, GHOSTED_OUTPUTS_DIR, LOCAL_VAULT_DIR, PII_RISK_WEIGHTS, WORKFLOW_COPY)
 from api.services.security import (classify_risk, detect_sensitive_types, ghost_text, route_decision, score_content, secure_filename, security_badges)
 from api.services.documents import (classify_document, extract_document_entities, analyze_document_like_backpocket, create_redacted_image_preview, is_image_upload, public_document_analysis)
-from api.services.policy import (openrouter_api_key, policy_status, query_policy_companion)
-from api.services.audit import (audit_count, make_manifest, public_manifest, read_latest_manifest, request_id, routing_counts, save_manifest, vault_file_count)
-from api.services.storage import atomic_write
+from api.services.policy import policy_status, query_policy_companion
+from api.services.audit import (audit_count, audit_history, make_manifest, public_manifest, read_latest_manifest, request_id, routing_counts, save_manifest, vault_file_count)
+from api.services.storage import atomic_write, sync_directory
+from api.services.archive import archive_status, query_archive
+from api.services.vault import UPLOAD_ID, artifacts, list_uploads, marker, pending_upload, recover_uploads, remove_files
 from api.access import AccessBoundary
-from api.services.routing import begin_routing, routing_snapshot, external_enabled
+from api.services.routing import begin_routing, routing_snapshot
+
+# Keep expensive workflows off the API event loop and bound concurrent resource use.
+_workflow_lock = Lock()
 
 for directory in (LOCAL_VAULT_DIR, GHOSTED_OUTPUTS_DIR, AUDIT_DIR):
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -23,14 +35,29 @@ for directory in (LOCAL_VAULT_DIR, GHOSTED_OUTPUTS_DIR, AUDIT_DIR):
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
+    mode: Literal["policy", "archive"] = "policy"
+    allow_external: StrictBool = False
 
 
 class ScoreRequest(BaseModel):
     content: str = Field(..., min_length=1, max_length=6000)
 
 
-app = FastAPI(title="Launchpad Phone Demo", version="0.1.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    recover_uploads(LOCAL_VAULT_DIR, GHOSTED_OUTPUTS_DIR, AUDIT_DIR)
+    recover_deletions()
+    yield
+
+
+app = FastAPI(title="Launchpad", version="0.2.0", lifespan=lifespan)
 app.add_middleware(AccessBoundary)
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request, _error):
+    # Validation errors can contain the rejected input, including a private prompt.
+    return JSONResponse({"detail": "Invalid request parameters"}, status_code=422)
+
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
@@ -39,7 +66,7 @@ if FLUTTER_WEB_DIR.exists():
 @app.get('/ghosted_outputs/{filename}')
 async def generated_file(filename: str):
     path = (GHOSTED_OUTPUTS_DIR / filename).resolve()
-    if path.parent != GHOSTED_OUTPUTS_DIR.resolve() or not path.is_file() or path.is_symlink():
+    if path.parent != GHOSTED_OUTPUTS_DIR.resolve() or not path.is_file() or (GHOSTED_OUTPUTS_DIR / filename).is_symlink():
         raise HTTPException(404, 'Generated file not found')
     return FileResponse(path)
 
@@ -82,6 +109,10 @@ async def index() -> FileResponse:
 
 @app.get("/api/status")
 async def status() -> dict[str, Any]:
+    return await run_in_threadpool(status_snapshot)
+
+
+def status_snapshot() -> dict[str, Any]:
     latest = read_latest_manifest()
     policy = policy_status()
     counts = routing_counts()
@@ -98,23 +129,25 @@ async def status() -> dict[str, Any]:
             "cloud_decisions": counts["external"],
             "unknown_decisions": counts["unknown"],
             "vault_files": vault_file_count(),
-            "policy_index_ready": policy["policy_index_exists"],
+            "policy_index_ready": policy["rag_enabled"],
+            "policy_index_state": policy["policy_index_state"],
             "indexed_policy_documents": policy["indexed_documents"],
             "indexed_policy_chunks": policy["indexed_chunks"],
-            "openrouter_ready": external_enabled() and os.getenv("LAUNCHPAD_USE_OPENROUTER", "0") == "1" and bool(openrouter_api_key()),
+            "openrouter_ready": policy["openrouter_ready"],
             "rag_enabled": policy["rag_enabled"],
+            "archive_state": archive_status()["state"],
         },
     }
 
 
 @app.get("/api/archive/status")
 async def get_archive_status(check_ollama: bool = False) -> dict[str, Any]:
-    return policy_status(check_llm=check_ollama)
+    return await run_in_threadpool(archive_status)
 
 
 @app.get("/api/policy/status")
 async def get_policy_status(check_llm: bool = False) -> dict[str, Any]:
-    return policy_status(check_llm=check_llm)
+    return await run_in_threadpool(policy_status, check_llm)
 
 
 @app.post("/api/security/score")
@@ -152,6 +185,19 @@ async def security_score(request: ScoreRequest) -> dict[str, Any]:
 
 @app.post("/api/chat")
 async def chat(request: ChatRequest) -> dict[str, Any]:
+    return await run_in_threadpool(run_workflow, process_chat, request)
+
+
+def run_workflow(operation, *args):
+    if not _workflow_lock.acquire(blocking=False):
+        raise HTTPException(503, "Another workflow is in progress. Try again shortly.")
+    try:
+        return operation(*args)
+    finally:
+        _workflow_lock.release()
+
+
+def process_chat(request: ChatRequest) -> dict[str, Any]:
     begin_routing()
     score = score_content(request.message)
     ghosted_prompt = ghost_text(request.message)
@@ -172,15 +218,15 @@ async def chat(request: ChatRequest) -> dict[str, Any]:
         )
     else:
         policy_query = ghosted_prompt if ghosted else request.message
-        policy_result = query_policy_companion(policy_query)
+        if request.mode == "archive":
+            policy_result = query_archive(policy_query)
+        else:
+            intent = (rid, score["risk_score"]) if request.allow_external else None
+            policy_result = query_policy_companion(policy_query, external_intent=intent)
         if policy_result["available"]:
             answer = policy_result["answer"]
         else:
-            answer = (
-                "Heuristic check completed. Policy RAG is not fully online, so this stayed "
-                "in guarded local fallback. Build the Australian AI policy corpus "
-                "to enable source-backed guidance."
-            )
+            answer = policy_result.get("error") or "Policy retrieval is unavailable."
 
     rag_sources = policy_result["sources"]
     provider = (
@@ -188,11 +234,13 @@ async def chat(request: ChatRequest) -> dict[str, Any]:
         if policy_result.get("mode") == "policy_openrouter_rag"
         else "local-policy-rag"
         if policy_result.get("mode") == "policy_lexical_rag"
+        else "local-archive"
+        if policy_result.get("mode") == "archive_lexical"
         else "local-heuristics"
     )
     embedding_model = (
         "lexical-policy-index"
-        if rag_sources
+        if rag_sources and request.mode == "policy"
         else "none"
     )
 
@@ -231,8 +279,8 @@ async def chat(request: ChatRequest) -> dict[str, Any]:
         "blocked": score["blocked"],
         "routing_decision": {**routing_snapshot(provider), "destination": "blocked" if score["blocked"] else provider},
         "chat_mode": policy_result.get("mode", "guarded_fallback"),
-        "policy_available": policy_result.get("available", False),
-        "archive_available": False,
+        "policy_available": request.mode == "policy" and policy_result.get("available", False),
+        "archive_available": request.mode == "archive" and policy_result.get("available", False),
         "badges": manifest["badges"],
         "audit": manifest,
     }
@@ -240,7 +288,6 @@ async def chat(request: ChatRequest) -> dict[str, Any]:
 
 @app.post("/api/vision/ghost")
 async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
-    begin_routing()
     limit = int(os.getenv('LAUNCHPAD_MAX_UPLOAD_BYTES', '10485760'))
     content = await file.read(limit + 1)
     if len(content) > limit:
@@ -248,26 +295,58 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
 
+    return await run_in_threadpool(run_workflow, store_upload, content, file.filename, file.content_type)
+
+
+def store_upload(content: bytes, filename: str | None, content_type: str | None) -> dict[str, Any]:
+    begin_routing()
+    extension = Path(secure_filename(filename or "upload.bin")).suffix.lower()
+    image_upload = is_image_upload("upload" + extension, content_type or "")
+    text_preview = ""
+    if image_upload:
+        try:
+            with Image.open(BytesIO(content), formats=["PNG", "JPEG"]) as image:
+                if image.width * image.height > 16_000_000:
+                    raise HTTPException(413, "Image exceeds the pixel limit")
+                content_type = "image/png" if image.format == "PNG" else "image/jpeg"
+                extension = ".png" if image.format == "PNG" else ".jpg"
+                image.verify()
+        except Image.DecompressionBombError as exc:
+            raise HTTPException(413, "Image exceeds the pixel limit") from exc
+        except (OSError, SyntaxError, ValueError) as exc:
+            raise HTTPException(415, "Upload a valid PNG or JPEG image") from exc
+    else:
+        if extension != ".txt" and content_type != "text/plain":
+            raise HTTPException(415, "Upload a UTF-8 text file, PNG, or JPEG")
+        try:
+            text = content.decode("utf-8-sig")
+            if "\x00" in text:
+                raise ValueError("Binary content")
+        except ValueError as exc:
+            raise HTTPException(415, "Text files must contain UTF-8 text") from exc
+        text_preview = text[:4096]
+        extension = ".txt"
+        content_type = "text/plain"
+
     rid = request_id("ghost")
-    safe_name = "upload" + Path(secure_filename(file.filename or "upload.bin")).suffix[:10]
+    safe_name = "upload" + extension
     vault_name = f"{rid}_{safe_name}"
     vault_path = LOCAL_VAULT_DIR / vault_name
-    atomic_write(vault_path, content)
+    with pending_upload(LOCAL_VAULT_DIR, GHOSTED_OUTPUTS_DIR, AUDIT_DIR, rid):
+        atomic_write(vault_path, content)
+        return analyze_upload(rid, safe_name, vault_path, content_type, text_preview, image_upload)
 
-    content_type = file.content_type or "application/octet-stream"
-    image_upload = is_image_upload(safe_name, content_type)
-    text_preview = ""
-    if not image_upload and Path(safe_name).suffix != ".pdf" and b"\x00" not in content[:4096]:
-        text_preview = content[:4096].decode("utf-8", errors="ignore")
+
+def analyze_upload(rid, safe_name, vault_path, content_type, text_preview, image_upload):
     document_analysis = analyze_document_like_backpocket(
         file_path=vault_path,
         text=text_preview,
         filename=safe_name,
-        content_type=file.content_type or "application/octet-stream",
+        content_type=content_type,
     )
     analysis_text = document_analysis.get("raw_text_preview") or text_preview
     detected = detect_sensitive_types(
-        analysis_text, filename=safe_name, content_type=file.content_type or ""
+        analysis_text, filename=safe_name, content_type=content_type
     )
     visual_redaction = None
     if image_upload:
@@ -339,7 +418,7 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
         "detected_sensitive_types": detected,
         "ghosted_output_preview": preview_summary,
         "document_analysis": public_document_analysis(document_analysis),
-        "vault_confirmation": f"Original stayed in /local_vault/{vault_name}",
+        "vault_confirmation": f"Original stayed in /local_vault/{vault_path.name}",
         "ghosted_output_path": output_url,
         "redacted_image_url": visual_redaction["redacted_image_url"] if visual_redaction else "",
         "redacted_image_path": visual_redaction["redacted_image_path"] if visual_redaction else "",
@@ -353,9 +432,63 @@ async def ghost_vision(file: UploadFile = File(...)) -> dict[str, Any]:
     }
 
 
+def complete_deletion(upload_id: str) -> dict:
+    operation = marker(LOCAL_VAULT_DIR, upload_id)
+    event_id = operation.read_text()
+    remove_files(LOCAL_VAULT_DIR, GHOSTED_OUTPUTS_DIR, upload_id)
+    begin_routing()
+    manifest = make_manifest(request_id_value=event_id, workflow="Vault deletion",
+                             risk_score=None, metadata={"deleted_upload_id": upload_id})
+    manifest["security_states"].pop("Heuristic Check Completed", None)
+    manifest["badges"] = []
+    save_manifest(manifest)
+    operation.unlink(missing_ok=True)
+    return manifest
+
+
+def recover_deletions() -> None:
+    for operation in (LOCAL_VAULT_DIR / ".operations").glob("ghost_*"):
+        if UPLOAD_ID.fullmatch(operation.name) and re.fullmatch(r"delete_[0-9a-f]{32}", operation.read_text()):
+            complete_deletion(operation.name)
+
+
+@app.get("/api/vault")
+async def vault_inventory(limit: int = Query(default=20, ge=1, le=100),
+                          before: str | None = Query(default=None, pattern=UPLOAD_ID.pattern)) -> dict:
+    items = await run_in_threadpool(list_uploads, LOCAL_VAULT_DIR, GHOSTED_OUTPUTS_DIR, limit=limit + 1, before=before)
+    return {"items": items[:limit], "next_before": items[limit - 1]["request_id"] if len(items) > limit else None}
+
+
+@app.delete("/api/vault/{upload_id}")
+async def delete_upload(upload_id: str) -> dict:
+    return await run_in_threadpool(run_workflow, delete_stored_upload, upload_id)
+
+
+def delete_stored_upload(upload_id: str) -> dict:
+    if not UPLOAD_ID.fullmatch(upload_id):
+        raise HTTPException(404, "Upload not found")
+    operation = marker(LOCAL_VAULT_DIR, upload_id)
+    if operation.exists():
+        if re.fullmatch(r"delete_[0-9a-f]{32}", operation.read_text()):
+            return {"audit": complete_deletion(upload_id)}
+        raise HTTPException(409, "Upload operation is pending")
+    if not artifacts(LOCAL_VAULT_DIR, upload_id):
+        raise HTTPException(404, "Upload not found")
+    operation.parent.mkdir(mode=0o700, exist_ok=True)
+    sync_directory(LOCAL_VAULT_DIR)
+    atomic_write(operation, request_id("delete").encode("utf-8"))
+    return {"audit": complete_deletion(upload_id)}
+
+
 @app.get("/api/audit/latest")
 async def latest_audit() -> dict[str, Any]:
     return read_latest_manifest()
+
+
+@app.get("/api/audit/history")
+async def get_audit_history(limit: int = Query(default=20, ge=1, le=100),
+                            before: str | None = Query(default=None, max_length=160)) -> dict:
+    return await run_in_threadpool(audit_history, limit=limit, before=before)
 
 
 @app.get("/api/audit/{request_id_value}")
@@ -367,9 +500,12 @@ async def get_audit(request_id_value: str) -> dict[str, Any]:
         raise HTTPException(404, "Audit manifest not found")
     safe_id = request_id_value
     manifest_path = AUDIT_DIR / f"{safe_id}.json"
-    if not manifest_path.exists():
+    if not manifest_path.is_file() or manifest_path.is_symlink():
         raise HTTPException(status_code=404, detail="Audit manifest not found")
-    return public_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    try:
+        return public_manifest(json.loads(manifest_path.read_text(encoding="utf-8")))
+    except (ValueError, OSError, AttributeError) as exc:
+        raise HTTPException(status_code=404, detail="Audit manifest unavailable") from exc
 
 
 @app.get("/{full_path:path}")

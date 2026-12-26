@@ -60,17 +60,32 @@
 
           <div class="badge-row" id="global-badges"></div>
           <div class="workflow-grid" id="workflow-grid"></div>
+          <section class="mini-panel phase2-panel">
+            <h2>Prompt check</h2>
+            <form class="chat-form" id="score-form">
+              <textarea id="score-input" rows="2" maxlength="6000" aria-label="Text to check" required></textarea>
+              <button class="primary-button" type="submit">Check prompt</button>
+            </form>
+            <p id="score-result" role="status"></p>
+          </section>
         </section>
 
-        <section class="screen" id="screen-chat" data-title="Policy Chat">
+        <section class="screen" id="screen-chat" data-title="Chat">
           <div class="tool-panel">
             <div class="panel-head">
-              <h2>Policy Chat</h2>
+              <h2>Chat</h2>
               <span class="state-pill state-verified" id="chat-mode">No activity</span>
+            </div>
+            <div class="chat-options">
+              <label>Corpus
+                <select id="chat-corpus"><option value="policy">Public Policy</option><option value="archive">Private Archive</option></select>
+              </label>
+              <p id="corpus-status" role="status"></p>
+              <label id="external-option" hidden><input type="checkbox" id="allow-external"> Allow this public-policy question and matching public excerpts to be sent to OpenRouter. Pattern masking may miss private content.</label>
             </div>
             <div class="chat-log" id="chat-log" role="log"></div>
             <form class="chat-form" id="chat-form">
-              <textarea id="chat-input" name="message" rows="3" aria-label="Policy question" placeholder="Ask an Australian AI policy question"></textarea>
+              <textarea id="chat-input" name="message" rows="3" aria-label="Policy question" maxlength="4000" placeholder="Ask an Australian AI policy question"></textarea>
               <button class="primary-button" type="submit">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 12h14"></path>
@@ -87,7 +102,7 @@
               <pre id="ghosted-prompt">No prompt yet.</pre>
             </section>
             <section class="mini-panel">
-              <h3>Policy sources used</h3>
+              <h3>Source passages</h3>
               <div id="rag-sources"></div>
             </section>
           </div>
@@ -100,7 +115,7 @@
               <span class="state-pill state-local" id="upload-state">No activity</span>
             </div>
             <form class="upload-zone" id="upload-form">
-              <input id="file-input" name="file" type="file" />
+              <input id="file-input" name="file" type="file" accept=".txt,.png,.jpg,.jpeg,text/plain,image/png,image/jpeg" />
               <label for="file-input">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 3v12"></path>
@@ -139,6 +154,12 @@
               <p id="vault-confirmation">No original file stored yet.</p>
             </section>
           </div>
+          <section class="mini-panel phase2-panel">
+            <h3>Vault files</h3>
+            <div id="vault-inventory"></div>
+            <button class="primary-button" id="vault-more" type="button" hidden>Load more files</button>
+            <p id="vault-message" role="status"></p>
+          </section>
         </section>
 
         <section class="screen" id="screen-audit" data-title="Audit Trail">
@@ -162,7 +183,7 @@
           </div>
           <div class="split-stack">
             <section class="mini-panel">
-              <h3>Policy sources used</h3>
+              <h3>Source passages</h3>
               <div id="audit-sources"></div>
             </section>
             <section class="mini-panel">
@@ -170,6 +191,12 @@
               <pre id="audit-json">{}</pre>
             </section>
           </div>
+          <section class="mini-panel phase2-panel">
+            <h3>Audit history</h3>
+            <div id="audit-history"></div>
+            <button class="primary-button" id="audit-more" type="button" hidden>Load more events</button>
+            <p id="history-message" role="status"></p>
+          </section>
         </section>
       </main>
     </div>
@@ -183,7 +210,7 @@
         </svg>
         <span>Center</span>
       </button>
-      <button class="tab-button" type="button" data-screen="chat" title="Policy Chat">
+      <button class="tab-button" type="button" data-screen="chat" title="Chat">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 5h14v10H8l-3 3z"></path>
           <path d="M8 9h8"></path>
